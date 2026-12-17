@@ -10,6 +10,7 @@ import { InstagramManager } from '@/pages/InstagramManager';
 import { Library } from '@/pages/Library';
 import { Login } from '@/pages/Login';
 import { PostCreator } from '@/pages/PostCreator';
+import { Products } from '@/pages/Products';
 import { ReelCreator } from '@/pages/ReelCreator';
 import { Settings } from '@/pages/Settings';
 import { useAppStore } from '@/store/useAppStore';
@@ -63,6 +64,7 @@ export default function App() {
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/business" element={<Business />} />
+          <Route path="/products" element={<Products />} />
           <Route path="/post-creator" element={<PostCreatorRoute />} />
           <Route path="/reel-creator" element={<ReelCreatorRoute />} />
           <Route path="/library" element={<Library />} />

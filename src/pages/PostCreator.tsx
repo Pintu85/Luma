@@ -59,7 +59,7 @@ import {
   truncate,
   uid,
 } from '@/lib/utils';
-import { mockAI } from '@/services/mockAIService';
+import { ai } from '@/services/aiService';
 import { useAppStore } from '@/store/useAppStore';
 import type { ContentPost, ContentStatus, DesignFont, Objective, PostDesign, PostTemplateId, TextAlign, Tone } from '@/types';
 
@@ -90,6 +90,8 @@ export function PostCreator() {
   const settings = useAppStore((state) => state.settings);
   const savePost = useAppStore((state) => state.savePost);
   const spendCredit = useAppStore((state) => state.spendCredit);
+  const authMode = useAppStore((state) => state.authMode);
+  const aiStatus = useAppStore((state) => state.aiStatus);
   const setActiveBusiness = useAppStore((state) => state.setActiveBusiness);
   const toast = useAppStore((state) => state.toast);
 
@@ -141,6 +143,7 @@ export function PostCreator() {
   const currentCta = ctas[selectedCta] ?? ctas[0] ?? '';
   const showPreviewAside = step !== 1 && (hasCopy || captions.length > 0);
   const credits = settings.ai.credits;
+  const aiNotConfigured = authMode === 'api' && aiStatus !== null && !aiStatus.configured;
 
   const handleBusinessChange = (id: string) => {
     setBusinessId(id);
@@ -162,8 +165,12 @@ export function PostCreator() {
       setStep(1);
       return;
     }
+    if (aiNotConfigured) {
+      toast('AI is not configured on the server. Add GEMINI_API_KEY or GROQ_API_KEY to the API and restart it.', 'error');
+      return;
+    }
     if (!spendCredit()) {
-      toast('No AI credits left. Top up demo credits in Settings → AI preferences.', 'error');
+      toast('No AI credits left. Open Settings → AI preferences.', 'error');
       return;
     }
     setTopicError('');
@@ -171,7 +178,7 @@ export function PostCreator() {
     setStep(2);
     setMaxStep((previous) => Math.max(previous, 2));
     try {
-      const result = await mockAI.generatePostCopy({
+      const result = await ai.generatePostCopy({
         business,
         category,
         topic: clean,
@@ -199,8 +206,8 @@ export function PostCreator() {
       setHasCopy(true);
       setMaxStep(4);
       toast(isRegenerate ? 'Fresh copy generated. Pick your new favourites.' : 'AI copy generated. Pick your favourites and shape the design.', 'success');
-    } catch {
-      toast('Could not generate copy. Please try again.', 'error');
+    } catch (error) {
+      toast(errorMessage(error) || 'Could not generate copy. Please try again.', 'error');
       setStep(1);
     } finally {
       setGenerating(false);
@@ -539,12 +546,17 @@ export function PostCreator() {
                     </div>
                   </div>
 
+                  {aiNotConfigured && (
+                    <div className="mt-5 rounded-xl border border-amber-200/70 bg-amber-50/80 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
+                      AI is not configured on the server. Add GEMINI_API_KEY or GROQ_API_KEY to the API and restart it.
+                    </div>
+                  )}
                   <div className="mt-6 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-line pt-5 sm:flex-row sm:items-center">
                     <p className="flex items-center gap-1.5 text-xs text-muted">
                       <Sparkles className="h-3.5 w-3.5 text-brand-600 dark:text-brand-300" aria-hidden="true" />
                       Uses 1 AI credit · {credits} left
                     </p>
-                    <Button size="lg" onClick={() => void handleGenerate(false)} loading={generating} className="sm:min-w-[230px]">
+                    <Button size="lg" onClick={() => void handleGenerate(false)} loading={generating} disabled={aiNotConfigured} className="sm:min-w-[230px]">
                       <Sparkles className="h-4 w-4" aria-hidden="true" />
                       {hasCopy ? 'Regenerate with AI' : 'Generate post with AI'}
                     </Button>

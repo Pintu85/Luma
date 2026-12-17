@@ -8,8 +8,16 @@ import { useAppStore } from '@/store/useAppStore';
 
 export function AppLayout() {
   const collapsed = useAppStore((state) => state.sidebarCollapsed);
+  const authed = useAppStore((state) => state.authed);
+  const authMode = useAppStore((state) => state.authMode);
+  const syncFromApi = useAppStore((state) => state.syncFromApi);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    if (authed && authMode === 'api') void syncFromApi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -45,7 +53,9 @@ export function AppLayout() {
         </main>
 
         <footer className="mt-auto px-4 pb-6 text-center text-[11px] font-medium text-muted/80 sm:px-6 lg:px-8">
-          Luma demo workspace · Everything stays in this browser
+          {authMode === 'api'
+            ? 'Luma workspace · Businesses are saved to your account; content stays in this browser'
+            : 'Luma local demo · Everything stays in this browser'}
         </footer>
       </div>
     </div>

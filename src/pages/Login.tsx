@@ -53,7 +53,7 @@ export function Login() {
     setFormError('');
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const errors: { email?: string; password?: string } = {};
     if (!email.trim()) errors.email = 'Enter your email address.';
@@ -64,14 +64,17 @@ export function Login() {
     if (Object.keys(errors).length > 0) return;
 
     setLoading(true);
-    // Small delay to show the loading state. All validation happens locally.
-    window.setTimeout(() => {
-      const result = login(email, password, remember);
-      if (!result.ok) {
-        setFormError(result.error ?? 'Could not sign you in. Try the demo details below.');
-        setLoading(false);
-      }
-    }, 450);
+    const result = await login(email, password, remember);
+    if (!result.ok) {
+      setFormError(result.error ?? 'Could not sign you in. Try the demo details below.');
+      setLoading(false);
+    }
+  };
+
+  const handleDemo = async () => {
+    setLoading(true);
+    await loginDemo();
+    setLoading(false);
   };
 
   return (
@@ -302,19 +305,19 @@ export function Login() {
               <span className="h-px flex-1 bg-line" />
             </div>
 
-            <Button variant="secondary" size="lg" className="w-full" onClick={loginDemo} disabled={loading}>
+            <Button variant="secondary" size="lg" className="w-full" onClick={handleDemo} disabled={loading}>
               <Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-300" aria-hidden="true" />
               Explore the demo instantly
             </Button>
 
             <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted">
-              No sign-up or server needed. This workspace runs with sample data in your browser.
+              Sign-in uses the Luma API account. If the server is offline, the demo details open a local workspace in your browser.
             </p>
           </div>
 
           <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[11.5px] text-muted">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Your demo data stays on this device.
+            Posts and reels stay in this browser until later phases move them to the server.
           </p>
         </div>
       </section>

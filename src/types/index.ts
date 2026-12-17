@@ -27,6 +27,21 @@ export interface Business {
   location: string;
 }
 
+export interface Product {
+  id: ID;
+  businessId: ID;
+  name: string;
+  description: string;
+  category: string;
+  price: number;
+  currency: string;
+  sku: string;
+  imageUrl: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PostDesign {
   templateId: PostTemplateId;
   format: AspectRatio;
@@ -226,6 +241,21 @@ export interface AIProvider {
   generatePostCopy(brief: PostBrief): Promise<GeneratedPostCopy>;
   generateReel(brief: ReelBrief): Promise<GeneratedReel>;
   chat(message: string, context: ChatContext): Promise<string>;
+}
+
+export interface AiProviderStatus {
+  name: string;
+  enabled: boolean;
+  configured: boolean;
+  model: string;
+}
+
+/** Server-side AI status from GET /api/ai/status. Never contains keys. */
+export interface AiStatus {
+  configured: boolean;
+  credits: number;
+  maxCredits: number;
+  providers: AiProviderStatus[];
 }
 
 export interface AppSettings {

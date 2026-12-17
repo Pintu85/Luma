@@ -5,6 +5,7 @@ import {
   FolderOpen,
   LayoutDashboard,
   MessageSquare,
+  Package,
   Settings,
   Sparkles,
   Store,
@@ -31,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, keywords: 'overview home stats' },
       { to: '/business', label: 'My Business', icon: Store, keywords: 'profile brand logo colors' },
+      { to: '/products', label: 'Products', icon: Package, keywords: 'catalogue catalog items prices images' },
     ],
   },
   {

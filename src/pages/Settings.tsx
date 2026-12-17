@@ -86,6 +86,7 @@ export function Settings() {
   const updateSettings = useAppStore((state) => state.updateSettings);
   const toast = useAppStore((state) => state.toast);
   const resetWorkspace = useAppStore((state) => state.resetWorkspace);
+  const authMode = useAppStore((state) => state.authMode);
 
   const requestedTab = searchParams.get('tab');
   const activeTab: TabId = isTabId(requestedTab) ? requestedTab : 'profile';
@@ -133,6 +134,10 @@ export function Settings() {
   };
 
   const topUp = (amount: number) => {
+    if (authMode === 'api') {
+      toast('Credits are kept on the server in this workspace.', 'info');
+      return;
+    }
     const next = Math.min(MAX_CREDITS, credits + amount);
     if (next === credits) {
       toast('Your demo credits are already full.', 'info');
@@ -444,31 +449,37 @@ export function Settings() {
                   <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.15em]">
-                        <Sparkles className="h-3 w-3" aria-hidden="true" /> Demo credits
+                        <Sparkles className="h-3 w-3" aria-hidden="true" /> {authMode === 'api' ? 'AI credits' : 'Demo credits'}
                       </span>
                       <div className="mt-3 flex items-baseline gap-2">
                         <span className="text-[40px] font-extrabold leading-none tracking-tight">{credits}</span>
                         <span className="text-sm font-medium text-white/65">of {MAX_CREDITS} AI credits left</span>
                       </div>
                       <p className="mt-2 max-w-md text-xs leading-relaxed text-white/70">
-                        Every post caption, Reel script or assistant reply uses 1 credit. Credits are simulated and reset when you reset the demo workspace.
+                        {authMode === 'api'
+                          ? 'Every post caption, Reel script or assistant reply uses 1 credit. Credits are stored on the server for your account, and a failed generation does not use a credit.'
+                          : 'Every post caption, Reel script or assistant reply uses 1 credit. Credits are simulated and reset when you reset the demo workspace.'}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-wrap gap-2">
-                      <Button variant="secondary" onClick={() => topUp(10)} disabled={credits >= MAX_CREDITS} className="!bg-white !text-[#2b1f66] hover:!bg-white/90">
-                        <Gift className="h-4 w-4" aria-hidden="true" /> +10 credits
-                      </Button>
-                      <Button variant="secondary" onClick={() => topUp(25)} disabled={credits >= MAX_CREDITS} className="!bg-white/15 !text-white hover:!bg-white/25">
-                        <Gift className="h-4 w-4" aria-hidden="true" /> +25 credits
-                      </Button>
-                    </div>
+                    {authMode !== 'api' && (
+                      <div className="flex shrink-0 flex-wrap gap-2">
+                        <Button variant="secondary" onClick={() => topUp(10)} disabled={credits >= MAX_CREDITS} className="!bg-white !text-[#2b1f66] hover:!bg-white/90">
+                          <Gift className="h-4 w-4" aria-hidden="true" /> +10 credits
+                        </Button>
+                        <Button variant="secondary" onClick={() => topUp(25)} disabled={credits >= MAX_CREDITS} className="!bg-white/15 !text-white hover:!bg-white/25">
+                          <Gift className="h-4 w-4" aria-hidden="true" /> +25 credits
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   <div className="relative mt-5 h-2 overflow-hidden rounded-full bg-white/20">
                     <div className="h-full rounded-full bg-white transition-all duration-500" style={{ width: `${Math.round((credits / MAX_CREDITS) * 100)}%` }} />
                   </div>
                 </div>
                 <p className="px-5 py-3.5 text-xs leading-relaxed text-muted sm:px-6">
-                  No payment is taken. Top-ups are a demo of how real AI credits would work.
+                  {authMode === 'api'
+                    ? 'Credits are kept on the server. A failed generation does not use a credit.'
+                    : 'No payment is taken. Top-ups are a demo of how real AI credits would work.'}
                 </p>
               </div>
             </>

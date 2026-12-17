@@ -21,8 +21,8 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { LogoMark } from '@/components/ui/Logo';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { cn, copyToClipboard, formatTime, uid } from '@/lib/utils';
-import { mockAI } from '@/services/mockAIService';
+import { cn, copyToClipboard, errorMessage, formatTime, uid } from '@/lib/utils';
+import { ai } from '@/services/aiService';
 import { useAppStore } from '@/store/useAppStore';
 import type { ChatMessage } from '@/types';
 
@@ -46,6 +46,8 @@ export function Assistant() {
   const setChatMessages = useAppStore((state) => state.setChatMessages);
   const clearChat = useAppStore((state) => state.clearChat);
   const spendCredit = useAppStore((state) => state.spendCredit);
+  const authMode = useAppStore((state) => state.authMode);
+  const aiStatus = useAppStore((state) => state.aiStatus);
   const toast = useAppStore((state) => state.toast);
 
   const [input, setInput] = useState('');
@@ -57,12 +59,17 @@ export function Assistant() {
 
   const business = businesses.find((item) => item.id === activeBusinessId) ?? businesses[0];
   const credits = settings.ai.credits;
+  const aiNotConfigured = authMode === 'api' && aiStatus !== null && !aiStatus.configured;
 
   async function send(raw: string) {
     const clean = raw.trim();
     if (!clean || sendingRef.current || !business) return;
+    if (aiNotConfigured) {
+      toast('AI is not configured on the server. Add GEMINI_API_KEY or GROQ_API_KEY to the API and restart it.', 'error');
+      return;
+    }
     if (!spendCredit()) {
-      toast('No AI credits left. Top up demo credits in Settings → AI preferences.', 'error');
+      toast('No AI credits left. Open Settings → AI preferences.', 'error');
       return;
     }
     sendingRef.current = true;
@@ -72,7 +79,7 @@ export function Assistant() {
     setChatMessages(nextMessages);
     setInput('');
     try {
-      const reply = await mockAI.chat(clean, {
+      const reply = await ai.chat(clean, {
         business,
         history: nextMessages,
         hashtagCount: settings.brand.hashtagCount,
@@ -80,8 +87,8 @@ export function Assistant() {
       });
       const assistantMessage: ChatMessage = { id: uid('msg'), role: 'assistant', content: reply, createdAt: new Date().toISOString() };
       setChatMessages([...useAppStore.getState().chat, assistantMessage]);
-    } catch {
-      toast('Luma AI could not reply. Please try again.', 'error');
+    } catch (error) {
+      toast(errorMessage(error) || 'Luma AI could not reply. Please try again.', 'error');
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -248,6 +255,11 @@ export function Assistant() {
           </div>
 
           <div className="shrink-0 border-t border-line bg-surface2/40 px-3.5 py-3 sm:px-5 sm:py-4">
+            {aiNotConfigured && (
+              <div className="mb-3 rounded-xl border border-amber-200/70 bg-amber-50/80 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
+                AI is not configured on the server. Add GEMINI_API_KEY or GROQ_API_KEY to the API and restart it.
+              </div>
+            )}
             {credits <= 0 && (
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/70 bg-amber-50/80 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
                 <span>No AI credits left. Top up demo credits to keep chatting.</span>
@@ -271,7 +283,7 @@ export function Assistant() {
                 placeholder={`Ask for captions, ideas or a plan for ${business.name}…`}
                 className="input min-h-[52px] max-h-32 flex-1 resize-none py-3 text-[13.5px] leading-relaxed"
               />
-              <Button type="submit" size="icon" className="!h-[52px] !w-[52px] shrink-0 rounded-xl" disabled={!input.trim() || sending} loading={sending} aria-label="Send message">
+              <Button type="submit" size="icon" className="!h-[52px] !w-[52px] shrink-0 rounded-xl" disabled={!input.trim() || sending || aiNotConfigured} loading={sending} aria-label="Send message">
                 {!sending && <Send className="h-4 w-4" aria-hidden="true" />}
               </Button>
             </form>
@@ -314,7 +326,7 @@ export function Assistant() {
             <div className="mt-3 flex flex-col gap-1.5">
               {SMART_PROMPTS.map((prompt) => {
                 const Icon = prompt.icon;
-                const disabled = sending || credits <= 0;
+                const disabled = sending || credits <= 0 || aiNotConfigured;
                 return (
                   <button
                     key={prompt.text}
@@ -337,7 +349,11 @@ export function Assistant() {
 
           <div className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface2/50 p-4 text-[11.5px] leading-relaxed text-muted">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Replies are generated locally from templates and your business profile. No external AI service is called in this demo.</span>
+            <span>
+              {authMode === 'api'
+                ? 'Replies come from the AI provider connected to your Luma server. Each reply uses 1 credit.'
+                : 'Replies are generated locally from templates and your business profile. No external AI service is called in this demo.'}
+            </span>
           </div>
         </aside>
       </div>

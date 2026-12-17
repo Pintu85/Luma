@@ -7,6 +7,8 @@ import { Select } from '@/components/ui/Select';
 import { BRAND_TONES, BUSINESS_CATEGORIES } from '@/lib/constants';
 import { cn, errorMessage, isValidHttpUrl, normalizeInstagram, readImageAsDataUrl, safeColor } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
+import { readApiSession } from '@/services/authService';
+import { uploadImage } from '@/services/mediaApi';
 import type { Business } from '@/types';
 
 interface BusinessForm {
@@ -87,6 +89,8 @@ export function Business() {
   const activeBusinessId = useAppStore((state) => state.activeBusinessId);
   const updateBusiness = useAppStore((state) => state.updateBusiness);
   const addBusiness = useAppStore((state) => state.addBusiness);
+  const authMode = useAppStore((state) => state.authMode);
+  const apiMode = authMode === 'api';
   const toast = useAppStore((state) => state.toast);
 
   const activeBusiness = businesses.find((business) => business.id === activeBusinessId) ?? businesses[0];
@@ -135,7 +139,12 @@ export function Business() {
     if (!file) return;
     setLogoBusy(true);
     try {
-      setField('logoUrl', await readImageAsDataUrl(file, 256, 0.85));
+      const session = readApiSession();
+      if (apiMode && session) {
+        setField('logoUrl', await uploadImage(session.token, file));
+      } else {
+        setField('logoUrl', await readImageAsDataUrl(file, 256, 0.85));
+      }
     } catch (error) {
       toast(errorMessage(error), 'error');
     } finally {
@@ -161,7 +170,7 @@ export function Business() {
     setField('brandColors', form.brandColors.filter((_, colorIndex) => colorIndex !== index));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const nextErrors = validateForm(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -185,14 +194,14 @@ export function Business() {
       location: form.location.trim(),
     };
     if (mode === 'create') {
-      const created = addBusiness(payload);
+      const created = await addBusiness(payload);
       if (created) {
         setMode('edit');
         toast(`${created.name} added and set as your active business.`, 'success');
       }
       return;
     }
-    if (updateBusiness(activeBusiness.id, payload)) {
+    if (await updateBusiness(activeBusiness.id, payload)) {
       toast('Business profile saved. AI results will use these details.', 'success');
     }
   };
@@ -236,7 +245,12 @@ export function Business() {
           {mode === 'create' && (
             <div className="flex items-start gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-4 text-sm leading-relaxed text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
-              <span>You are creating a new business profile. It will be saved in this browser and selected as your active workspace.</span>
+              <span>
+                You are creating a new business profile.{' '}
+                {apiMode
+                  ? 'It will be saved to your account on the server and selected as your active workspace.'
+                  : 'It will be saved in this browser and selected as your active workspace.'}
+              </span>
             </div>
           )}
 
@@ -331,7 +345,11 @@ export function Business() {
                     )}
                   </div>
                 </div>
-                <p className="help">PNG, JPG or WebP. The image is resized and saved in this browser. Without a logo, we use your initials.</p>
+                <p className="help">
+                  {apiMode
+                    ? 'JPG, PNG, WebP, GIF, BMP or AVIF up to 10 MB. The logo is uploaded to the server.'
+                    : 'PNG, JPG or WebP. The image is resized and saved in this browser. Without a logo, we use your initials.'}
+                </p>
               </div>
 
               <div data-field="brandColors">
@@ -359,7 +377,9 @@ export function Business() {
 
           {mode === 'edit' && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line px-4 py-3.5">
-              <p className="text-xs leading-relaxed text-muted">{dirty ? 'You have unsaved changes.' : 'All changes are saved in this browser.'}</p>
+              <p className="text-xs leading-relaxed text-muted">
+                {dirty ? 'You have unsaved changes.' : apiMode ? 'All changes are saved to your account.' : 'All changes are saved in this browser.'}
+              </p>
               <div className="flex items-center gap-2">
                 <Button variant="ghost" size="sm" onClick={() => { setForm(baseline); setErrors({}); }} disabled={!dirty}>Discard changes</Button>
                 <Button size="sm" onClick={handleSave} disabled={!dirty}><Save className="h-4 w-4" aria-hidden="true" />Save changes</Button>

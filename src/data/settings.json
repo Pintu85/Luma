@@ -1,0 +1,28 @@
+{
+  "profile": {
+    "fullName": "Aarav Mehta",
+    "email": "demo@luma.app",
+    "role": "Founder & social lead"
+  },
+  "business": {
+    "timezone": "Asia/Kolkata (GMT+5:30)",
+    "weekStartsOn": "monday"
+  },
+  "brand": {
+    "defaultTone": "Friendly",
+    "defaultObjective": "Engagement",
+    "hashtagCount": 15
+  },
+  "notifications": {
+    "weeklyDigest": true,
+    "publishingConfirmations": true,
+    "aiCreditAlerts": true,
+    "productUpdates": false
+  },
+  "ai": {
+    "creativity": "Balanced",
+    "emojiUsage": true,
+    "credits": 48
+  },
+  "theme": "light"
+}

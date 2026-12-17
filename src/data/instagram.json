@@ -1,0 +1,70 @@
+{
+  "profiles": [
+    {
+      "businessId": "biz-bloom",
+      "username": "bloomandco",
+      "followers": 18420,
+      "following": 312,
+      "postsCount": 248,
+      "engagementRate": 5.4,
+      "reach": 28600,
+      "profileVisits": 2140,
+      "websiteClicks": 386,
+      "followerGrowth": 18.2,
+      "bio": "Fresh flowers, thoughtful gestures. Bandra West, Mumbai. Same-day delivery across the city.",
+      "history": [
+        { "day": "Mon", "engagement": 4.2, "reach": 18.2 },
+        { "day": "Tue", "engagement": 4.6, "reach": 20.4 },
+        { "day": "Wed", "engagement": 4.1, "reach": 19.6 },
+        { "day": "Thu", "engagement": 5.0, "reach": 23.1 },
+        { "day": "Fri", "engagement": 5.3, "reach": 25.0 },
+        { "day": "Sat", "engagement": 5.8, "reach": 28.6 },
+        { "day": "Sun", "engagement": 5.4, "reach": 26.4 }
+      ]
+    },
+    {
+      "businessId": "biz-cedar",
+      "username": "cedarandstone",
+      "followers": 12480,
+      "following": 198,
+      "postsCount": 186,
+      "engagementRate": 4.7,
+      "reach": 19200,
+      "profileVisits": 1480,
+      "websiteClicks": 242,
+      "followerGrowth": 12.6,
+      "bio": "Small-batch coffee and slow mornings in Indiranagar. Open daily, 7:30 am to 10 pm.",
+      "history": [
+        { "day": "Mon", "engagement": 3.6, "reach": 13.4 },
+        { "day": "Tue", "engagement": 3.9, "reach": 14.1 },
+        { "day": "Wed", "engagement": 4.2, "reach": 15.0 },
+        { "day": "Thu", "engagement": 4.0, "reach": 14.8 },
+        { "day": "Fri", "engagement": 4.6, "reach": 17.2 },
+        { "day": "Sat", "engagement": 5.2, "reach": 19.4 },
+        { "day": "Sun", "engagement": 4.7, "reach": 18.3 }
+      ]
+    },
+    {
+      "businessId": "biz-nova",
+      "username": "nova.fitness",
+      "followers": 26350,
+      "following": 421,
+      "postsCount": 310,
+      "engagementRate": 6.2,
+      "reach": 34100,
+      "profileVisits": 2960,
+      "websiteClicks": 514,
+      "followerGrowth": 24.8,
+      "bio": "Strength for every body. Coach-led small group classes in Koramangala. First session free.",
+      "history": [
+        { "day": "Mon", "engagement": 5.8, "reach": 24.2 },
+        { "day": "Tue", "engagement": 6.4, "reach": 27.0 },
+        { "day": "Wed", "engagement": 5.9, "reach": 26.1 },
+        { "day": "Thu", "engagement": 6.6, "reach": 29.4 },
+        { "day": "Fri", "engagement": 6.1, "reach": 28.2 },
+        { "day": "Sat", "engagement": 7.0, "reach": 34.1 },
+        { "day": "Sun", "engagement": 6.2, "reach": 30.8 }
+      ]
+    }
+  ]
+}

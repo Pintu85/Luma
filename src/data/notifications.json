@@ -1,0 +1,47 @@
+[
+  {
+    "id": "ntf-1",
+    "title": "Your week is looking good",
+    "body": "Engagement for Bloom & Co. Florals is up 18% compared with last week.",
+    "type": "performance",
+    "createdAt": "@-2h",
+    "read": false,
+    "link": "/dashboard"
+  },
+  {
+    "id": "ntf-2",
+    "title": "3 drafts are ready to review",
+    "body": "Fresh ideas are waiting in your Content Library. Polish one and schedule it.",
+    "type": "ai",
+    "createdAt": "@-6h",
+    "read": false,
+    "link": "/library"
+  },
+  {
+    "id": "ntf-3",
+    "title": "Upcoming: Winter wreath workshop",
+    "body": "A scheduled post goes live in two days. Check the details on your calendar.",
+    "type": "calendar",
+    "createdAt": "@-1d",
+    "read": false,
+    "link": "/calendar"
+  },
+  {
+    "id": "ntf-4",
+    "title": "Fresh content ideas are waiting",
+    "body": "Ask the AI Content Assistant for a 7-day plan built around your business.",
+    "type": "ai",
+    "createdAt": "@-2d",
+    "read": true,
+    "link": "/assistant"
+  },
+  {
+    "id": "ntf-5",
+    "title": "Instagram is in preview mode",
+    "body": "Your Instagram insights use sample data. Real account linking will come later.",
+    "type": "system",
+    "createdAt": "@-3d",
+    "read": true,
+    "link": "/instagram"
+  }
+]

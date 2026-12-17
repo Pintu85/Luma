@@ -1,0 +1,80 @@
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { ToastHost } from '@/components/ui/ToastHost';
+import { Assistant } from '@/pages/Assistant';
+import { Business } from '@/pages/Business';
+import { CalendarPage } from '@/pages/Calendar';
+import { Dashboard } from '@/pages/Dashboard';
+import { InstagramManager } from '@/pages/InstagramManager';
+import { Library } from '@/pages/Library';
+import { Login } from '@/pages/Login';
+import { PostCreator } from '@/pages/PostCreator';
+import { ReelCreator } from '@/pages/ReelCreator';
+import { Settings } from '@/pages/Settings';
+import { useAppStore } from '@/store/useAppStore';
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const authed = useAppStore((state) => state.authed);
+  const location = useLocation();
+  if (!authed) {
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
+  return <>{children}</>;
+}
+
+/** Remount the studio when the query string changes so ?id= or ?topic= always loads fresh. */
+function PostCreatorRoute() {
+  const location = useLocation();
+  return <PostCreator key={location.search} />;
+}
+
+function ReelCreatorRoute() {
+  const location = useLocation();
+  return <ReelCreator key={location.search} />;
+}
+
+function RootRedirect() {
+  const authed = useAppStore((state) => state.authed);
+  return <Navigate to={authed ? '/dashboard' : '/login'} replace />;
+}
+
+export default function App() {
+  const theme = useAppStore((state) => state.settings.theme);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const dark = theme === 'dark' || (theme === 'system' && media.matches);
+      root.classList.toggle('dark', dark);
+      root.style.colorScheme = dark ? 'dark' : 'light';
+    };
+    apply();
+    if (theme !== 'system') return;
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+
+  return (
+    <>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/business" element={<Business />} />
+          <Route path="/post-creator" element={<PostCreatorRoute />} />
+          <Route path="/reel-creator" element={<ReelCreatorRoute />} />
+          <Route path="/library" element={<Library />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/instagram" element={<InstagramManager />} />
+          <Route path="/assistant" element={<Assistant />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
+        <Route path="/" element={<RootRedirect />} />
+        <Route path="*" element={<RootRedirect />} />
+      </Routes>
+      <ToastHost />
+    </>
+  );
+}

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "biz-bloom",
+    "name": "Bloom & Co. Florals",
+    "category": "Florist",
+    "description": "Hand-tied seasonal bouquets and wedding florals, made fresh every morning in our Bandra studio. We believe flowers should feel personal, never predictable.",
+    "website": "https://bloomandco.example",
+    "instagram": "@bloomandco",
+    "logoUrl": "",
+    "brandColors": ["#7c3a5a", "#f0b7b1", "#fff1e6", "#33402f"],
+    "brandTone": "Warm & poetic",
+    "targetAudience": "Urban professionals and couples planning intimate weddings",
+    "location": "Bandra West, Mumbai"
+  },
+  {
+    "id": "biz-cedar",
+    "name": "Cedar & Stone Coffee",
+    "category": "Cafe",
+    "description": "Small-batch coffee, slow mornings and a neighbourhood counter built for lingering. Every cup is pulled with care and served with a story.",
+    "website": "https://cedarandstone.example",
+    "instagram": "@cedarandstone",
+    "logoUrl": "",
+    "brandColors": ["#6f4e37", "#d9b382", "#f4ebdd", "#1f3a34"],
+    "brandTone": "Friendly & grounded",
+    "targetAudience": "Students, remote workers and specialty coffee lovers",
+    "location": "Indiranagar, Bengaluru"
+  },
+  {
+    "id": "biz-nova",
+    "name": "Nova Fitness Studio",
+    "category": "Fitness Studio",
+    "description": "Coach-led strength and mobility classes for every body, from your first session to your next personal best. No mirrors, no judgement, just steady progress.",
+    "website": "https://novafitness.example",
+    "instagram": "@nova.fitness",
+    "logoUrl": "",
+    "brandColors": ["#1e293b", "#c6f432", "#f8fafc", "#7c3aed"],
+    "brandTone": "Energetic & motivating",
+    "targetAudience": "Busy professionals aged 25 to 40",
+    "location": "Koramangala, Bengaluru"
+  }
+]

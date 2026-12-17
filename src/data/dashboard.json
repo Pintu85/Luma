@@ -1,0 +1,78 @@
+{
+  "performance": [
+    { "week": "W1", "engagement": 2.8, "reach": 12.4, "followers": 8.62 },
+    { "week": "W2", "engagement": 3.1, "reach": 14.0, "followers": 8.94 },
+    { "week": "W3", "engagement": 2.9, "reach": 13.6, "followers": 9.12 },
+    { "week": "W4", "engagement": 3.4, "reach": 16.2, "followers": 9.48 },
+    { "week": "W5", "engagement": 3.8, "reach": 17.8, "followers": 9.86 },
+    { "week": "W6", "engagement": 3.5, "reach": 16.9, "followers": 10.05 },
+    { "week": "W7", "engagement": 4.1, "reach": 20.4, "followers": 10.32 },
+    { "week": "W8", "engagement": 4.4, "reach": 22.1, "followers": 10.58 },
+    { "week": "W9", "engagement": 4.0, "reach": 21.3, "followers": 10.74 },
+    { "week": "W10", "engagement": 4.8, "reach": 24.6, "followers": 11.02 },
+    { "week": "W11", "engagement": 5.1, "reach": 26.8, "followers": 11.24 },
+    { "week": "W12", "engagement": 5.4, "reach": 28.6, "followers": 11.48 }
+  ],
+  "suggestions": [
+    {
+      "id": "sug-1",
+      "title": "Show the making-of",
+      "description": "A 30-second Reel of how your team prepares an order can humanise the brand and lift saves.",
+      "kind": "reel",
+      "category": "Behind the Scenes",
+      "topic": "A behind-the-scenes look at how we prepare a customer order from start to finish",
+      "tag": "Reel · 30 sec",
+      "minutes": 4
+    },
+    {
+      "id": "sug-2",
+      "title": "Turn a review into a post",
+      "description": "Quote a recent customer review on a clean template and pair it with the story behind it.",
+      "kind": "post",
+      "category": "Customer Story",
+      "topic": "A recent customer review that describes the moment our product made their day better",
+      "tag": "Post · Save-worthy",
+      "minutes": 3
+    },
+    {
+      "id": "sug-3",
+      "title": "Weekend mini-guide",
+      "description": "Share three quick ways customers can enjoy your product this weekend. Easy to save and share.",
+      "kind": "post",
+      "category": "Educational",
+      "topic": "Three simple ways to enjoy our product this weekend",
+      "tag": "Post · Carousel idea",
+      "minutes": 3
+    },
+    {
+      "id": "sug-4",
+      "title": "Myth vs. fact",
+      "description": "Bust a common misconception in your category with a friendly, fast-paced Reel.",
+      "kind": "reel",
+      "category": "Educational",
+      "topic": "A common myth about our category, and the simple truth behind it",
+      "tag": "Reel · 15 sec",
+      "minutes": 4
+    },
+    {
+      "id": "sug-5",
+      "title": "Meet the people behind the brand",
+      "description": "Introduce one team member and the small detail they care about most in their work.",
+      "kind": "post",
+      "category": "Behind the Scenes",
+      "topic": "Meet the person behind our counter and the one detail they care about most",
+      "tag": "Post · Story",
+      "minutes": 3
+    },
+    {
+      "id": "sug-6",
+      "title": "Limited-time bundle",
+      "description": "Bundle two favourites with a clear saving and a soft deadline to drive action.",
+      "kind": "post",
+      "category": "Promotion",
+      "topic": "A limited-time bundle of our two most-loved picks with a simple saving",
+      "tag": "Post · Promo",
+      "minutes": 2
+    }
+  ]
+}

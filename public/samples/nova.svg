@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="0" x2="980" y2="1350" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#13152b"/>
+      <stop offset=".55" stop-color="#1c2044"/>
+      <stop offset="1" stop-color="#2a2358"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(540 560) rotate(90) scale(520 520)">
+      <stop stop-color="#8b6bff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#8b6bff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bell" x1="400" y1="590" x2="760" y2="980" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3a3f78"/>
+      <stop offset=".5" stop-color="#222650"/>
+      <stop offset="1" stop-color="#12142c"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="740" y1="80" x2="1080" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e1ff86"/>
+      <stop offset="1" stop-color="#b5e52c"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="540" y1="1060" x2="540" y2="1350" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0d0f23" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#0d0f23" stop-opacity=".88"/>
+    </linearGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+  <rect width="1080" height="1350" fill="url(#halo)"/>
+
+  <!-- large lime disc -->
+  <circle cx="1010" cy="130" r="330" fill="url(#lime)"/>
+  <circle cx="1010" cy="130" r="236" fill="none" stroke="#13152b" stroke-opacity=".26" stroke-width="3"/>
+  <circle cx="1010" cy="130" r="164" fill="none" stroke="#13152b" stroke-opacity=".2" stroke-width="3"/>
+
+  <!-- thin orbit rings -->
+  <circle cx="540" cy="690" r="420" stroke="#a898ff" stroke-opacity=".2" stroke-width="2" stroke-dasharray="4 14"/>
+  <circle cx="540" cy="690" r="330" stroke="#c6f432" stroke-opacity=".22" stroke-width="2"/>
+
+  <!-- brand wordmark -->
+  <text x="76" y="122" fill="#c6f432" font-family="'Plus Jakarta Sans', 'Segoe UI', sans-serif" font-size="34" font-weight="800" letter-spacing="12">NOVA</text>
+  <text x="76" y="158" fill="#ffffff" fill-opacity=".5" font-family="'Plus Jakarta Sans', 'Segoe UI', sans-serif" font-size="17" font-weight="600" letter-spacing="5">STRENGTH STUDIO</text>
+
+  <!-- decorative star -->
+  <g fill="#c6f432">
+    <path d="M170 318C178 362 194 378 238 386C194 394 178 410 170 454C162 410 146 394 102 386C146 378 162 362 170 318Z" fill-opacity=".95"/>
+    <circle cx="272" cy="486" r="10" fill-opacity=".7"/>
+    <circle cx="148" cy="250" r="6" fill="#fff" fill-opacity=".55"/>
+  </g>
+
+  <!-- floor -->
+  <rect y="1030" width="1080" height="320" fill="url(#floor)"/>
+  <path d="M0 1068H1080" stroke="#c6f432" stroke-opacity=".35" stroke-width="3"/>
+  <path d="M0 1140H1080" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
+  <path d="M0 1224H1080" stroke="#ffffff" stroke-opacity=".07" stroke-width="2"/>
+  <path d="M180 1350L350 1068M420 1350L480 1068M660 1350L600 1068M900 1350L730 1068" stroke="#ffffff" stroke-opacity=".07" stroke-width="2"/>
+
+  <!-- kettlebell shadow -->
+  <ellipse cx="560" cy="1030" rx="290" ry="52" fill="#060714" fill-opacity=".7" filter="url(#shadow)"/>
+
+  <!-- kettlebell handle -->
+  <path d="M404 700C404 490 716 490 716 700" stroke="#c6f432" stroke-width="42" stroke-linecap="round" filter="url(#glow)" stroke-opacity=".28"/>
+  <path d="M404 700C404 490 716 490 716 700" stroke="#c6f432" stroke-width="34" stroke-linecap="round"/>
+  <path d="M432 700C432 530 688 530 688 700" stroke="#e6ff96" stroke-width="8" stroke-linecap="round" stroke-opacity=".7"/>
+
+  <!-- kettlebell body -->
+  <circle cx="560" cy="812" r="212" fill="url(#bell)"/>
+  <circle cx="560" cy="812" r="212" stroke="#a898ff" stroke-opacity=".32" stroke-width="3"/>
+  <path d="M398 742C432 654 520 604 614 618" stroke="#c6f432" stroke-width="16" stroke-linecap="round" stroke-opacity=".9"/>
+  <path d="M410 760C440 686 508 642 584 646" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-opacity=".3"/>
+  <circle cx="560" cy="852" r="64" fill="#0f1126" fill-opacity=".55"/>
+  <path d="M514 852H606M560 806V898" stroke="#c6f432" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- energy tick marks -->
+  <g stroke="#c6f432" stroke-width="5" stroke-linecap="round" stroke-opacity=".8">
+    <path d="M188 842H238"/>
+    <path d="M862 842H912"/>
+    <path d="M214 918L258 896"/>
+    <path d="M822 896L866 918"/>
+  </g>
+
+  <!-- bottom fade for overlay copy -->
+  <rect y="1040" width="1080" height="310" fill="url(#floor)"/>
+</svg>

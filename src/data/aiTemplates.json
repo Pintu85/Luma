@@ -1,0 +1,228 @@
+{
+  "captionOpeners": {
+    "Professional": [
+      "A thoughtful update from {business}: {topic}.",
+      "Here is what is new at {business} — {topic}.",
+      "We are pleased to share something worth your time: {topic}.",
+      "Made with care and ready for you: {topic}.",
+      "At {business}, the details matter. Today we are sharing {topic}."
+    ],
+    "Friendly": [
+      "Okay, we are a little excited about this one: {topic}.",
+      "Come closer — we have something to show you: {topic}.",
+      "You asked, we listened. Say hello to {topic}.",
+      "Good news travels fast, so here it is: {topic}.",
+      "There is something lovely waiting for you at {business}: {topic}."
+    ],
+    "Luxury": [
+      "Some moments deserve a little more care. Enter {topic}.",
+      "Quietly crafted, thoughtfully presented: {topic}.",
+      "For those who notice the finer details, {business} presents {topic}.",
+      "An invitation to slow down and enjoy the exceptional: {topic}.",
+      "Elegance lives in the details. Discover {topic}."
+    ],
+    "Funny": [
+      "We had one job: tell you about {topic}. So here we are.",
+      "Warning: this post may cause sudden plans to visit {business}.",
+      "Plot twist: {topic}. We are as surprised as you are.",
+      "Breaking news from {business}: {topic}. Our team has not stopped talking about it.",
+      "Let's be honest, you clicked for a reason: {topic}."
+    ],
+    "Promotional": [
+      "It is here, and it is worth a closer look: {topic}.",
+      "Big news from {business}: {topic}. Here is why you will love it.",
+      "The wait is over. Say hello to {topic}.",
+      "A little something special has landed at {business}: {topic}.",
+      "New at {business}, and made for {audienceLower}: {topic}."
+    ]
+  },
+  "captionBodies": [
+    "Created for {audienceLower} in {location}, it is our way of making the everyday feel a little more considered.",
+    "Every detail has been shaped around one idea: give {audienceLower} something genuinely worth coming back for.",
+    "From our {city} studio to your day, we have poured care into every step.",
+    "Whether you are new to {business} or a familiar face, this one was made with you in mind.",
+    "It pairs perfectly with slow mornings, good company and the kind of day you want to remember.",
+    "Quality over noise: fewer, better details that fit naturally into your routine.",
+    "This is more than a launch for us. It is a chance to share what {business} does best.",
+    "Come for the first impression. Stay for the care that goes into every order.",
+    "We kept the idea simple and made the execution thoughtful, so it feels just right from the first moment.",
+    "It is a small update with a big difference, and we are proud to put our name on it."
+  ],
+  "captionClosers": {
+    "Engagement": [
+      "Tell us in the comments: which part are you trying first?",
+      "Tap the heart if this made you smile, and share your own take below.",
+      "Tag a friend who needs to see this today.",
+      "We would love to hear your honest opinion. Drop it below."
+    ],
+    "Awareness": [
+      "Follow {instagram} for more stories, tips and small joys from {city}.",
+      "Save this post and share it with someone who would love it too.",
+      "There is more where this came from. Stay a while on our page."
+    ],
+    "Sales": [
+      "Visit the link in our bio to make it yours before the week is out.",
+      "Limited availability — reserve yours in store or through the link in our bio.",
+      "Order today and let us take care of the rest. Link in bio."
+    ],
+    "Promotion": [
+      "Tag someone you would bring along, then book through the link in our bio.",
+      "Share this with a friend and plan your visit this week.",
+      "Save this for later and tap the link in our bio when you are ready."
+    ]
+  },
+  "hashtagGroups": {
+    "Product Launch": ["#newlaunch", "#newarrival", "#justdropped", "#newin", "#launchday", "#freshdrop"],
+    "Behind the Scenes": ["#behindthescenes", "#howitsmade", "#bts", "#madebyhand", "#studiolife", "#process"],
+    "Promotion": ["#specialoffer", "#limitedtime", "#booknow", "#treatyourself", "#dontmissit", "#offer"],
+    "Educational": ["#tipsandtricks", "#learnwithus", "#howto", "#guide", "#didyouknow", "#quicktips"],
+    "Customer Story": ["#customerlove", "#happycustomer", "#realstories", "#communitylove", "#testimonial", "#reviews"],
+    "Seasonal": ["#seasonal", "#thisseason", "#limitededition", "#onlyfornow", "#seasonalspecial", "#celebratetoday"],
+    "Event": ["#savethedate", "#workshop", "#meetup", "#communityevent", "#thingstodo", "#joinus"],
+    "Announcement": ["#bignews", "#announcement", "#excitedtoshare", "#hello", "#staytuned", "#newchapter"],
+    "Tutorial": ["#tutorial", "#stepbystep", "#howto", "#quicktips", "#learndaily", "#reeltips"]
+  },
+  "businessHashtags": {
+    "Florist": ["#florist", "#flowershop", "#freshflowers", "#bouquet", "#floraldesign", "#flowerstagram"],
+    "Cafe": ["#cafe", "#coffeeshop", "#specialtycoffee", "#coffeelover", "#cafehoppers", "#freshlybrewed"],
+    "Fitness Studio": ["#fitnessstudio", "#strengthtraining", "#groupfitness", "#fitfam", "#workoutmotivation", "#coachled"],
+    "Beauty & Wellness": ["#selfcare", "#wellness", "#beautystudio", "#glowup", "#skincare", "#wellnessjourney"],
+    "Fashion & Lifestyle": ["#styleinspo", "#ootd", "#slowfashion", "#lifestylebrand", "#newcollection", "#everydaystyle"],
+    "Food & Beverage": ["#foodie", "#foodstagram", "#freshfood", "#tastelocal", "#eeeeeats", "#foodlover"],
+    "Creative Studio": ["#creativestudio", "#designstudio", "#madewithlove", "#creativeprocess", "#branddesign", "#artistsoninstagram"],
+    "Consulting": ["#businessgrowth", "#consulting", "#smallbusinessowner", "#strategy", "#worksmarter", "#founderlife"],
+    "Retail": ["#retailtherapy", "#shopsmall", "#instore", "#newstock", "#storefinds", "#shoplocal"],
+    "Other": ["#smallbusiness", "#supportlocal", "#madewithcare", "#community", "#founderlife", "#shopsmall"]
+  },
+  "generalHashtags": ["#smallbusiness", "#supportlocal", "#madewithcare", "#shoplocal", "#behindthebrand", "#dailyinspo", "#communityfirst", "#createdaily"],
+  "headlinePools": {
+    "Product Launch": ["Meet the new favourite", "Fresh drop. Zero compromise.", "The wait is finally over.", "New here. Worth a look.", "Your next favourite is ready."],
+    "Behind the Scenes": ["Behind the scenes", "Made slowly, by hand.", "A peek behind the curtain.", "The hands behind the work.", "How it all comes together."],
+    "Promotion": ["A little something special", "Good things, limited time.", "This week only.", "Treat yourself. You earned it.", "Come for more. Pay less."],
+    "Educational": ["Learn it in 30 seconds", "Three tips, zero fluff.", "Save this for later.", "The simple way to do it.", "A small guide that helps."],
+    "Customer Story": ["Their words, not ours.", "A moment worth sharing.", "Real people. Real stories.", "From us to you.", "This is why we do it."],
+    "Seasonal": ["Only here for a moment", "This season, make it special.", "Fresh for the season.", "Here for a good time, not a long time.", "Season's best."],
+    "Event": ["Save the date", "Come make something with us.", "Good company, good times.", "You are invited.", "Mark your calendar."],
+    "Announcement": ["Big news", "We have something to share.", "A new chapter starts here.", "Guess what?", "It is official."],
+    "Tutorial": ["Watch. Learn. Try it.", "The quick version.", "Now you know.", "Try this tomorrow morning.", "One idea. One minute."],
+    "default": ["A fresh idea from us to you", "Good things start here.", "Made for your everyday.", "Take a closer look.", "Something worth sharing."]
+  },
+  "ctas": {
+    "Engagement": ["Tell us in the comments", "Tag a friend who needs this", "Share your take below", "Save this for later"],
+    "Awareness": ["Follow {instagram} for more", "Share this with a friend", "Explore our page", "Stay a little longer"],
+    "Sales": ["Order now — link in bio", "Book your spot — link in bio", "Claim your free trial", "Shop the collection today"],
+    "Promotion": ["Save your seat — link in bio", "Join us this week", "Tap the link in bio", "Bring a friend along"]
+  },
+  "ideas": [
+    "Behind the scenes: a 20-second Reel showing how {topicLower} comes together at {business}.",
+    "Myth vs. fact: bust one common misconception about {categoryLower} in a fast 15-second Reel.",
+    "Customer spotlight: share a short review or reaction and what it meant to the team.",
+    "Three ways to use it: a save-worthy carousel with practical tips for {audienceLower}.",
+    "Founder note: a simple text-led post on why {business} started and what {topicLower} means to you.",
+    "This or that: ask followers to choose between two favourites from {business} using a poll sticker.",
+    "A day in {city}: show the neighbourhood around {business} and invite people to drop by.",
+    "Q&A: answer the three questions {audienceLower} ask most often, one answer per slide.",
+    "Before and after: a satisfying visual that shows the difference your work makes.",
+    "Mini guide: plan a perfect weekend in {city} with {business} as the must-visit stop.",
+    "Meet the team: introduce one person and the small detail they care about most.",
+    "Limited-time moment: tie a simple offer to this week and create gentle urgency."
+  ],
+  "reelHooks": {
+    "Promotional": [
+      "Ready for something better? Watch this.",
+      "This is your sign to try {shortTopic}.",
+      "We made something special. Here is a first look.",
+      "Stop settling. {shortTopic} is here."
+    ],
+    "Educational": [
+      "You have been doing this wrong. Let us fix it.",
+      "Three things nobody tells you about {categoryLower}.",
+      "Save this: {shortTopic} made simple.",
+      "Here is how to get it right in under a minute."
+    ],
+    "Cinematic": [
+      "Before the city wakes up, {business} is already moving.",
+      "Some things are worth slowing down for.",
+      "A quiet look at {shortTopic}.",
+      "Every detail has a story. This is ours."
+    ],
+    "Trending": [
+      "Pov: you just found your new favourite.",
+      "Wait for the last clip.",
+      "Nobody is talking about this, so we will.",
+      "Tell me you love {categoryLower} without telling me."
+    ]
+  },
+  "reelTitles": [
+    "{shortTopic}: in {duration} seconds",
+    "The story behind {shortTopic}",
+    "A {styleLower} look at {shortTopic}",
+    "Save this: {shortTopic}"
+  ],
+  "scenePlans": {
+    "15": [
+      { "label": "Hook", "seconds": 3, "visual": "bold opening shot with movement", "onScreen": "Wait until you see this", "voiceover": "Stop scrolling. If you have been curious about {shortTopic}, this is your sign." },
+      { "label": "The difference", "seconds": 5, "visual": "close-up details that explain the value", "onScreen": "Here is the difference", "voiceover": "At {business}, everything is built around {audienceLower}: simple, thoughtful and made to fit real life." },
+      { "label": "CTA", "seconds": 7, "visual": "hero shot of the finished result and a friendly sign-off", "onScreen": "Come see for yourself", "voiceover": "Save this, send it to a friend, and visit {business} in {location}, or tap the link in our bio." }
+    ],
+    "30": [
+      { "label": "Hook", "seconds": 5, "visual": "confident opening shot that stops the scroll", "onScreen": "Wait until you see this", "voiceover": "There is a reason everyone at {business} keeps talking about {topicLower}. Let us show you." },
+      { "label": "Context", "seconds": 8, "visual": "everyday scene that shows the problem or desire", "onScreen": "Why we made it", "voiceover": "We kept hearing the same thing from {audienceLower}: they wanted something that felt considered, without the fuss." },
+      { "label": "Value", "seconds": 9, "visual": "clean step-by-step shots of the details", "onScreen": "The details", "voiceover": "So we focused on what matters: {shortTopic}. Thoughtful, easy to love, and made for your everyday." },
+      { "label": "CTA", "seconds": 8, "visual": "hero result plus a clear next step on screen", "onScreen": "Your turn", "voiceover": "Save this Reel for later, tag someone who would love it, and find {business} in {location}." }
+    ],
+    "60": [
+      { "label": "Hook", "seconds": 8, "visual": "cinematic opening that sets the mood", "onScreen": "Wait until you see this", "voiceover": "Stop scrolling. If you have been thinking about {topicLower}, this is your sign to pay attention." },
+      { "label": "Context", "seconds": 12, "visual": "a warm look at the people and place behind the brand", "onScreen": "Why it matters", "voiceover": "At {business}, we kept hearing the same thing from {audienceLower} in {location}: they wanted something that felt considered, without the fuss." },
+      { "label": "Value", "seconds": 12, "visual": "three clear detail shots that deliver on the promise", "onScreen": "The details", "voiceover": "So we focused on what matters. {shortTopic} — thoughtful, easy to love, and made to fit real life." },
+      { "label": "Proof", "seconds": 16, "visual": "real reactions and satisfying results that build trust", "onScreen": "Real people. Real results.", "voiceover": "The best part? Seeing how people make it their own. Our customers keep coming back because the experience feels personal, and we are just getting started." },
+      { "label": "CTA", "seconds": 12, "visual": "hero final shot with the call to action held on screen", "onScreen": "Your turn", "voiceover": "Save this Reel, send it to someone who would love it, and visit {business} in {city} or tap the link in our bio." }
+    ]
+  },
+  "styleFlavor": {
+    "Promotional": {
+      "energy": "Punchy and upbeat",
+      "shots": ["Punchy product close-up", "Hands-on hero shot", "Customer reaction cut", "Fast transition into the final pack shot"],
+      "music": ["Upbeat pop with a clap hook", "Bright indie groove", "Feel-good electronic loop"],
+      "cta": ["Tap the link in bio to shop", "Book your spot today — link in bio"],
+      "captionCloser": ["It is here, and it is worth a closer look: {topicLower}.", "The wait is over — say hello to {topicLower}."]
+    },
+    "Educational": {
+      "energy": "Clear and reassuring",
+      "shots": ["Clean overhead explainer shot", "Close-up of the key step", "Text-on-screen step breakdown", "Wide shot of the finished result"],
+      "music": ["Soft lo-fi beat with light percussion", "Minimal piano loop", "Warm acoustic guitar"],
+      "cta": ["Save this for later", "Save this and send it to a friend who needs it"],
+      "captionCloser": ["Save this Reel for later — it is a quick one to come back to.", "Three simple cues, one quick Reel. Save it for your next try."]
+    },
+    "Cinematic": {
+      "energy": "Calm and cinematic",
+      "shots": ["Slow push-in on the workspace", "Close-up detail with shallow focus", "Wide establishing shot in soft light", "Quiet portrait of the finished piece"],
+      "music": ["Soft piano with cinematic strings", "Warm ambient pads and gentle percussion", "Muted acoustic guitar with room tone"],
+      "cta": ["Visit us in {location}", "Send a little joy today"],
+      "captionCloser": ["A slower look at what we do, made with care.", "Some stories are best told quietly."]
+    },
+    "Trending": {
+      "energy": "Fast and playful",
+      "shots": ["Snappy handheld hook shot", "Quick zoom on the key detail", "Reaction-style midpoint cut", "Loop-friendly final frame"],
+      "music": ["Upbeat pop with a clap hook", "Confident hip-hop beat with clean claps", "Trending synth hook with vocal chops"],
+      "cta": ["Send this to someone who needs to see it", "Share this with a friend"],
+      "captionCloser": ["Pov: you found this just in time. Send it to someone who needs to see it.", "Wait for the last clip — then watch it again."]
+    }
+  },
+  "assistant": {
+    "trending": [
+      "A 'Pov' Reel: put the viewer inside a small, satisfying moment at {business} — opening, pouring, wrapping or prepping.",
+      "A '3 things you did not know' carousel about {categoryLower}. Simple visuals, one fact per slide.",
+      "A 'This or that' Story poll using two real options from {business}. Follow up with the winning pick.",
+      "A day-in-the-life Reel set in {city}, ending with a warm invitation to visit {business}.",
+      "A customer voice note or quote card paired with a before-and-after visual.",
+      "A 'save this for later' mini guide with five quick tips for {audienceLower}."
+    ],
+    "festivalPhases": [
+      { "phase": "Teaser · 14 days out", "template": "A soft teaser post: 'Something special is being prepared at {business}.' Pair a close-up detail with a countdown sticker." },
+      { "phase": "Reveal · 7 days out", "template": "A hero post introducing the festive edit around {topicLower}. Use a warm headline, one clear offer and a gift-ready visual." },
+      { "phase": "Celebration · 3 days out", "template": "A 15-second Reel showing the festive edit in real life: lights, hands, wrapping, smiles. End with a tagging prompt." },
+      { "phase": "Last call · 1 day out", "template": "A short Story series with a gentle reminder and a poll: 'Gift for someone else or a treat for you?' Link the offer in bio." }
+    ]
+  }
+}

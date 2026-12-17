@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="0" x2="960" y2="1350" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f9ebe5"/>
+      <stop offset="1" stop-color="#efc7bd"/>
+    </linearGradient>
+    <linearGradient id="table" x1="540" y1="1090" x2="540" y2="1350" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e5bfb1"/>
+      <stop offset="1" stop-color="#d4a696"/>
+    </linearGradient>
+    <linearGradient id="vase" x1="450" y1="850" x2="640" y2="1150" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffaf4"/>
+      <stop offset="1" stop-color="#e4d1c3"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(320 250) rotate(48) scale(620 520)">
+      <stop stop-color="#fff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <g id="peony">
+      <ellipse rx="54" ry="70" transform="rotate(0) translate(0 -74)" fill="#e39c9d"/>
+      <ellipse rx="54" ry="70" transform="rotate(45) translate(0 -74)" fill="#e7a6a4"/>
+      <ellipse rx="54" ry="70" transform="rotate(90) translate(0 -74)" fill="#e39c9d"/>
+      <ellipse rx="54" ry="70" transform="rotate(135) translate(0 -74)" fill="#eaa9a6"/>
+      <ellipse rx="54" ry="70" transform="rotate(180) translate(0 -74)" fill="#e39c9d"/>
+      <ellipse rx="54" ry="70" transform="rotate(225) translate(0 -74)" fill="#e7a6a4"/>
+      <ellipse rx="54" ry="70" transform="rotate(270) translate(0 -74)" fill="#e39c9d"/>
+      <ellipse rx="54" ry="70" transform="rotate(315) translate(0 -74)" fill="#eaa9a6"/>
+      <ellipse rx="38" ry="50" transform="rotate(22) translate(0 -46)" fill="#f4c5bd"/>
+      <ellipse rx="38" ry="50" transform="rotate(67) translate(0 -46)" fill="#f8d1c8"/>
+      <ellipse rx="38" ry="50" transform="rotate(112) translate(0 -46)" fill="#f4c5bd"/>
+      <ellipse rx="38" ry="50" transform="rotate(157) translate(0 -46)" fill="#f8d1c8"/>
+      <ellipse rx="38" ry="50" transform="rotate(202) translate(0 -46)" fill="#f4c5bd"/>
+      <ellipse rx="38" ry="50" transform="rotate(247) translate(0 -46)" fill="#f8d1c8"/>
+      <ellipse rx="38" ry="50" transform="rotate(292) translate(0 -46)" fill="#f4c5bd"/>
+      <ellipse rx="38" ry="50" transform="rotate(337) translate(0 -46)" fill="#f8d1c8"/>
+      <circle r="26" fill="#c88267"/>
+      <circle cx="-7" cy="-7" r="12" fill="#e0a48b"/>
+    </g>
+    <g id="dahlia">
+      <ellipse rx="32" ry="62" transform="rotate(0) translate(0 -60)" fill="#f1c3b2"/>
+      <ellipse rx="32" ry="62" transform="rotate(36) translate(0 -60)" fill="#f6d2c3"/>
+      <ellipse rx="32" ry="62" transform="rotate(72) translate(0 -60)" fill="#f1c3b2"/>
+      <ellipse rx="32" ry="62" transform="rotate(108) translate(0 -60)" fill="#f6d2c3"/>
+      <ellipse rx="32" ry="62" transform="rotate(144) translate(0 -60)" fill="#f1c3b2"/>
+      <ellipse rx="32" ry="62" transform="rotate(180) translate(0 -60)" fill="#f6d2c3"/>
+      <ellipse rx="32" ry="62" transform="rotate(216) translate(0 -60)" fill="#f1c3b2"/>
+      <ellipse rx="32" ry="62" transform="rotate(252) translate(0 -60)" fill="#f6d2c3"/>
+      <ellipse rx="32" ry="62" transform="rotate(288) translate(0 -60)" fill="#f1c3b2"/>
+      <ellipse rx="32" ry="62" transform="rotate(324) translate(0 -60)" fill="#f6d2c3"/>
+      <circle r="24" fill="#b96852"/>
+      <circle cx="-6" cy="-6" r="10" fill="#d68f74"/>
+    </g>
+    <g id="rose">
+      <circle r="66" fill="#d48e98"/>
+      <circle r="52" fill="#e2a5ab"/>
+      <circle r="38" fill="#eab6b8"/>
+      <circle r="24" fill="#d48e98"/>
+      <circle r="12" fill="#f5d0cd"/>
+    </g>
+    <g id="filler">
+      <circle r="12" fill="#fff7ee"/>
+      <circle r="5" fill="#d9a35c"/>
+    </g>
+  </defs>
+
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+  <path d="M104 1120V520C104 286 302 96 540 96C778 96 976 286 976 520V1120H104Z" fill="#fff8f2" fill-opacity=".5"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <circle cx="886" cy="286" r="138" fill="#fff" fill-opacity=".26"/>
+  <circle cx="182" cy="430" r="64" fill="#fff" fill-opacity=".2"/>
+  <circle cx="900" cy="760" r="34" fill="#fff" fill-opacity=".22"/>
+
+  <rect y="1094" width="1080" height="256" fill="url(#table)"/>
+  <rect y="1094" width="1080" height="6" fill="#fff" fill-opacity=".35"/>
+  <ellipse cx="548" cy="1134" rx="238" ry="34" fill="#7e4b3e" fill-opacity=".28" filter="url(#blur)"/>
+
+  <!-- stems and leaves -->
+  <path d="M536 900C530 790 548 676 566 600" stroke="#73886a" stroke-width="13" stroke-linecap="round"/>
+  <path d="M548 900C600 830 690 736 764 660" stroke="#73886a" stroke-width="11" stroke-linecap="round"/>
+  <path d="M528 900C488 820 420 742 368 664" stroke="#73886a" stroke-width="11" stroke-linecap="round"/>
+  <path d="M538 900C520 770 470 560 430 400" stroke="#7d9273" stroke-width="9" stroke-linecap="round"/>
+  <path d="M546 900C590 760 660 520 704 378" stroke="#7d9273" stroke-width="9" stroke-linecap="round"/>
+  <path d="M520 824C470 800 432 756 414 708C466 726 508 764 534 812Z" fill="#829777"/>
+  <path d="M566 802C612 770 646 736 672 690C626 706 590 734 562 782Z" fill="#90a283"/>
+  <path d="M500 846C448 842 402 816 370 782C422 780 470 800 508 836Z" fill="#788e6e"/>
+  <path d="M580 846C626 836 666 808 694 772C646 774 602 796 574 832Z" fill="#849879"/>
+  <path d="M494 760C452 730 428 688 420 646C460 676 490 716 508 756Z" fill="#95a888"/>
+  <path d="M610 760C636 708 666 668 706 640C694 690 664 738 624 770Z" fill="#7d9273"/>
+
+  <!-- blooms -->
+  <use href="#rose" transform="translate(430 404) scale(.66)"/>
+  <use href="#rose" transform="translate(706 382) scale(.72) rotate(18)"/>
+  <use href="#peony" transform="translate(362 628) scale(.82)"/>
+  <use href="#peony" transform="translate(566 560) scale(1.2)"/>
+  <use href="#dahlia" transform="translate(772 650) scale(.95)"/>
+  <use href="#dahlia" transform="translate(486 320) scale(.56) rotate(12)"/>
+
+  <!-- filler flowers -->
+  <use href="#filler" transform="translate(274 512) scale(1.15)"/>
+  <use href="#filler" transform="translate(670 466) scale(1.05)"/>
+  <use href="#filler" transform="translate(840 552) scale(1.2)"/>
+  <use href="#filler" transform="translate(452 700) scale(.9)"/>
+  <use href="#filler" transform="translate(690 760) scale(1.05)"/>
+  <use href="#filler" transform="translate(292 720) scale(.85)"/>
+  <use href="#filler" transform="translate(606 392) scale(.8)"/>
+  <use href="#filler" transform="translate(754 438) scale(.9)"/>
+  <use href="#filler" transform="translate(394 514) scale(.8)"/>
+
+  <!-- small floating petals -->
+  <ellipse cx="204" cy="832" rx="15" ry="30" transform="rotate(-38 204 832)" fill="#e9aaa8" fill-opacity=".85"/>
+  <ellipse cx="876" cy="896" rx="13" ry="26" transform="rotate(32 876 896)" fill="#f3c7b8" fill-opacity=".9"/>
+  <ellipse cx="804" cy="344" rx="11" ry="22" transform="rotate(62 804 344)" fill="#e6a09f" fill-opacity=".8"/>
+
+  <!-- vase -->
+  <path d="M492 846H596L584 900C628 938 650 996 642 1056C634 1114 592 1146 544 1146C496 1146 454 1114 446 1056C438 996 460 938 504 900L492 846Z" fill="url(#vase)"/>
+  <rect x="484" y="832" width="120" height="26" rx="13" fill="#f8eee5"/>
+  <rect x="486" y="840" width="116" height="8" rx="4" fill="#e2cfc0" fill-opacity=".7"/>
+  <path d="M496 952C480 998 480 1058 502 1100" stroke="#fff" stroke-opacity=".8" stroke-width="14" stroke-linecap="round"/>
+  <path d="M592 956C604 996 604 1048 588 1088" stroke="#cdb7a7" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>
+  <path d="M474 1024C520 1048 572 1048 616 1024" stroke="#d9c4b4" stroke-width="4" stroke-opacity=".7"/>
+
+  <!-- soft foreground leaves for depth -->
+  <path d="M980 1350C920 1200 902 1090 932 986C980 1080 1012 1200 1024 1350H980Z" fill="#c98f86" fill-opacity=".35"/>
+  <path d="M0 1350C40 1230 92 1140 160 1076C118 1170 86 1260 78 1350H0Z" fill="#f6d9cf" fill-opacity=".35"/>
+</svg>

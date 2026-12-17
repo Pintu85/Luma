@@ -1,0 +1,30 @@
+# Luma Social Studio - Progress Tracker
+
+Project: Luma frontend (React 19 + Vite + TypeScript)
+Last updated: 2026-12-17
+
+## Done
+- Phase 1 and Phase 2 UI work is committed and pushed.
+- API-first frontend services are in place: auth, business, product, media, content, and AI.
+- Demo mode still works when the API is offline.
+- Post Creator, Reel Creator, and Assistant are wired to the backend AI service.
+- AI not-configured status is shown when keys are missing.
+- Server-side credits are shown in Settings in API mode.
+- Frontend build passes (`npm run build`).
+
+## Pending
+- Add real `GEMINI_API_KEY` and `GROQ_API_KEY`, then test real AI generation.
+- Phase 3: product image background removal and Canvas creative templates.
+- Phase 4: stock media search with Pexels and Pixabay.
+- Phase 5: Reels MP4 export.
+- Phase 6: Meta OAuth and publishing plus background jobs.
+- Phase 7: Shopify, WooCommerce, and DummyJSON integration.
+- Phase 8: email and payment test mode.
+- Phase 9: admin API integrations dashboard.
+- Phase 10: failure, rate-limit, and security tests.
+- Confirm Unback runtime choice: Docker or Python.
+
+## Notes
+- Latest commit: 40c13da.
+- API base URL default: http://localhost:5066.
+- Frontend dev URL: http://127.0.0.1:5173.

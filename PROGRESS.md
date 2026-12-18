@@ -16,6 +16,7 @@ Last updated: 2026-12-18
 ## Pending
 - Phase 3 done: background removal (Python rembg) + Canvas creative templates (Creative Studio page).
 - Phase 4 backend done: Pexels/Pixabay search with 10-minute cache and not-configured handling.
+- Pixabay API key added and live search tested.
 - Phase 4 frontend: stockMediaApi client added.
 - Pending: add real PEXELS_API_KEY and PIXABAY_API_KEY, then test live search.
 - Phase 5 done: FFmpeg Reels MP4 export (1080x1920, H.264). Backend endpoint + frontend Export MP4 button.

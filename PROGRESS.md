@@ -18,7 +18,7 @@ Last updated: 2026-12-18
 - Phase 4 backend done: Pexels/Pixabay search with 10-minute cache and not-configured handling.
 - Phase 4 frontend: stockMediaApi client added.
 - Pending: add real PEXELS_API_KEY and PIXABAY_API_KEY, then test live search.
-- Phase 5: Reels MP4 export.
+- Phase 5 done: FFmpeg Reels MP4 export (1080x1920, H.264). Backend endpoint + frontend Export MP4 button.
 - Phase 6: Meta OAuth and publishing plus background jobs.
 - Phase 7: Shopify, WooCommerce, and DummyJSON integration.
 - Phase 8: email and payment test mode.

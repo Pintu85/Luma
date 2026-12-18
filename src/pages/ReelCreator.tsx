@@ -9,6 +9,7 @@ import {
   Clapperboard,
   Clock,
   Copy,
+  Download,
   Eye,
   FileText,
   Film,
@@ -46,6 +47,7 @@ import {
 } from '@/lib/constants';
 import { cn, copyToClipboard, errorMessage, formatDateTime, readImageAsDataUrl, truncate, uid } from '@/lib/utils';
 import { ai } from '@/services/aiService';
+import { exportReelMp4 } from '@/services/reelExportApi';
 import { useAppStore } from '@/store/useAppStore';
 import type { ContentStatus, Reel, ReelDuration, ReelMedia, ReelScene, ReelStyle } from '@/types';
 
@@ -134,6 +136,8 @@ export function ReelCreator() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportUrl, setExportUrl] = useState<string | null>(null);
   const mediaInputRef = useRef<HTMLInputElement>(null);
 
   const business = businesses.find((item) => item.id === businessId) ?? businesses[0];
@@ -376,6 +380,38 @@ export function ReelCreator() {
       setPublishOpen(false);
       toast('Reel marked as published (simulation only).', 'success');
       navigate('/library');
+    }
+  };
+
+  const handleExportMp4 = async () => {
+    if (exporting) return;
+    if (authMode !== 'api') {
+      toast('MP4 export needs the Luma API. Sign in with the server to export.', 'info');
+      return;
+    }
+    if (scenes.length === 0) {
+      toast('Add at least one scene before exporting.', 'info');
+      return;
+    }
+    setExporting(true);
+    try {
+      const result = await exportReelMp4(
+        scenes.map((scene, index) => ({
+          label: scene.label || `Scene ${index + 1}`,
+          duration: scene.duration,
+          onScreenText: scene.onScreenText,
+          voiceover: scene.voiceover,
+        })),
+        title.trim() || 'Luma Reel',
+        duration,
+      );
+      const fullUrl = `${import.meta.env.VITE_API_URL ?? 'http://localhost:5066'}${result.url}`;
+      setExportUrl(fullUrl);
+      toast('MP4 exported. Use the download link below.', 'success');
+    } catch (error) {
+      toast(errorMessage(error) || 'Could not export the Reel.', 'error');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -882,8 +918,15 @@ export function ReelCreator() {
                       <Button variant="secondary" onClick={() => setScheduleOpen(true)}><CalendarClock className="h-4 w-4" aria-hidden="true" />Schedule Reel</Button>
                       <Button variant="secondary" onClick={saveDraft}><Save className="h-4 w-4" aria-hidden="true" />Save as Draft</Button>
                       <Button variant="ghost" onClick={() => setPreviewOpen(true)}><Eye className="h-4 w-4" aria-hidden="true" />Preview Reel</Button>
+                      <Button variant="secondary" onClick={() => void handleExportMp4()} loading={exporting} disabled={exporting || scenes.length === 0}><Download className="h-4 w-4" aria-hidden="true" />Export MP4</Button>
                     </div>
-                    <p className="help">Publishing and AI video generation are simulated. This preview plays through your storyboard scenes; no real video is created.</p>
+                    {exportUrl && (
+                      <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                        <a href={exportUrl} target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 underline dark:text-emerald-300">Download exported MP4</a>
+                        <span className="ml-2 text-xs text-emerald-700/80 dark:text-emerald-300/80">(1080×1920, H.264)</span>
+                      </div>
+                    )}
+                    <p className="help">Publishing is simulated. Use Export MP4 to create a real 1080×1920 video from your storyboard scenes.</p>
                   </section>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">

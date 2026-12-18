@@ -1,0 +1,29 @@
+import { apiRequest } from '@/services/apiClient';
+import { readApiSession } from '@/services/authService';
+
+export interface ReelExportSceneInput {
+  label: string;
+  duration: number;
+  onScreenText: string;
+  voiceover: string;
+}
+
+export interface ReelExportResult {
+  url: string;
+  fileName: string;
+  sizeBytes: number;
+}
+
+export async function exportReelMp4(
+  scenes: ReelExportSceneInput[],
+  title: string,
+  duration: number,
+): Promise<ReelExportResult> {
+  const session = readApiSession();
+  if (!session) throw new Error('Your session has ended. Sign in again.');
+  return apiRequest<ReelExportResult>('/api/reels/export', {
+    method: 'POST',
+    token: session.token,
+    body: { title, duration, scenes },
+  });
+}

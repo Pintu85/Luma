@@ -15,7 +15,9 @@ Last updated: 2026-12-18
 
 ## Pending
 - Phase 3: product image background removal and Canvas creative templates.
-- Phase 4: stock media search with Pexels and Pixabay.
+- Phase 4 backend done: Pexels/Pixabay search with 10-minute cache and not-configured handling.
+- Phase 4 frontend: stockMediaApi client added.
+- Pending: add real PEXELS_API_KEY and PIXABAY_API_KEY, then test live search.
 - Phase 5: Reels MP4 export.
 - Phase 6: Meta OAuth and publishing plus background jobs.
 - Phase 7: Shopify, WooCommerce, and DummyJSON integration.

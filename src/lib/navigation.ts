@@ -5,6 +5,7 @@ import {
   FolderOpen,
   LayoutDashboard,
   MessageSquare,
+  Palette,
   Package,
   Settings,
   Sparkles,
@@ -41,6 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/post-creator', label: 'AI Post Creator', icon: Sparkles, keywords: 'caption design instagram post' },
       { to: '/reel-creator', label: 'AI Reel Creator', icon: Film, keywords: 'reel script storyboard video' },
       { to: '/assistant', label: 'AI Content Assistant', icon: MessageSquare, keywords: 'chat ideas hashtags plan' },
+      { to: '/creatives', label: 'Creative Studio', icon: Palette, keywords: 'canvas template creative design product' },
     ],
   },
   {

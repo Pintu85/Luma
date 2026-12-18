@@ -4,6 +4,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { Assistant } from '@/pages/Assistant';
 import { Business } from '@/pages/Business';
+import { CreativeStudio } from '@/pages/CreativeStudio';
 import { CalendarPage } from '@/pages/Calendar';
 import { Dashboard } from '@/pages/Dashboard';
 import { InstagramManager } from '@/pages/InstagramManager';
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/reel-creator" element={<ReelCreatorRoute />} />
           <Route path="/library" element={<Library />} />
           <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/creatives" element={<CreativeStudio />} />
           <Route path="/instagram" element={<InstagramManager />} />
           <Route path="/assistant" element={<Assistant />} />
           <Route path="/settings" element={<Settings />} />

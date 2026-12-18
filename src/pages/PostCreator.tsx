@@ -252,10 +252,7 @@ export function PostCreator() {
     setDesign((previous) => ({
       ...previous,
       templateId,
-      sampleImage:
-        templateId === 'overlay' && !previous.uploadImage && !previous.sampleImage
-          ? sampleImageForBusiness(business.category)
-          : previous.sampleImage,
+      sampleImage: null,
     }));
   };
 

@@ -1,9 +1,8 @@
-import reelsSeed from '@/data/reels.json';
 import type { Reel } from '@/types';
 import { readSeed, STORAGE_KEYS, writeStorage } from '@/services/storageService';
 import { uid } from '@/lib/utils';
 
-const seed = reelsSeed as unknown as Reel[];
+const seed: Reel[] = [];
 
 export function listReels(): Reel[] {
   return readSeed<Reel[]>(STORAGE_KEYS.reels, seed);

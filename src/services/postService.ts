@@ -1,9 +1,8 @@
-import postsSeed from '@/data/posts.json';
 import type { ContentPost } from '@/types';
 import { readSeed, STORAGE_KEYS, writeStorage } from '@/services/storageService';
 import { uid } from '@/lib/utils';
 
-const seed = postsSeed as unknown as ContentPost[];
+const seed: ContentPost[] = [];
 
 export function listPosts(): ContentPost[] {
   return readSeed<ContentPost[]>(STORAGE_KEYS.posts, seed);

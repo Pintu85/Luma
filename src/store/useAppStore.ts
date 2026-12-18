@@ -124,31 +124,8 @@ export const useAppStore = create<AppStore>((set, get) => {
     if (content.posts.length > 0 || content.reels.length > 0) return content;
 
     const session = authService.readApiSession();
-    const isDemo = session?.user.email.toLowerCase() === DEMO_CREDENTIALS.email;
-    if (!isDemo || businesses.length === 0) return content;
-
-    const seedBusinesses = businessesSeed as Business[];
-    const idMap = new Map<string, string>();
-    for (const apiBusiness of businesses) {
-      const match = seedBusinesses.find((item) => item.name === apiBusiness.name);
-      if (match) idMap.set(match.id, apiBusiness.id);
-    }
-
-    const posts = postService
-      .listPosts()
-      .filter((post) => idMap.has(post.businessId))
-      .map((post) => ({ ...post, businessId: idMap.get(post.businessId)! }));
-    const reels = reelService
-      .listReels()
-      .filter((reel) => idMap.has(reel.businessId))
-      .map((reel) => ({ ...reel, businessId: idMap.get(reel.businessId)! }));
-    if (posts.length === 0 && reels.length === 0) return content;
-
-    await Promise.all([
-      ...posts.map((post) => contentApi.upsertContent(token, post)),
-      ...reels.map((reel) => contentApi.upsertContent(token, reel)),
-    ]);
-    return { posts, reels };
+    // Demo content auto-upload disabled while testing with real data.
+    return content;
   };
 
   const cacheContent = (posts: ContentPost[], reels: Reel[]): void => {

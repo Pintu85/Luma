@@ -1,9 +1,8 @@
-import businessesSeed from '@/data/businesses.json';
 import type { Business } from '@/types';
 import { readSeed, readStorage, STORAGE_KEYS, writeStorage } from '@/services/storageService';
 import { uid } from '@/lib/utils';
 
-const seed = businessesSeed as Business[];
+const seed: Business[] = [];
 
 export function listBusinesses(): Business[] {
   return readSeed<Business[]>(STORAGE_KEYS.businesses, seed);

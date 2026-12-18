@@ -115,8 +115,20 @@ export function Business() {
   const baseline = useMemo(() => (mode === 'create' ? EMPTY_FORM : activeBusiness ? formFromBusiness(activeBusiness) : EMPTY_FORM), [mode, activeBusiness]);
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
 
-  if (!activeBusiness) {
-    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Reset the demo workspace in Settings.</div>;
+  function startCreate() {
+    setMode('create');
+    setForm(EMPTY_FORM);
+    setErrors({});
+  }
+  if (!activeBusiness && mode !== 'create') {
+    return (
+      <div className="card p-8 text-center text-sm text-muted">
+        No business profile found.
+        <div className="mt-4 flex justify-center">
+          <Button onClick={startCreate}><Plus className="h-4 w-4" aria-hidden="true" /> Add business</Button>
+        </div>
+      </div>
+    );
   }
 
   const setField = <K extends keyof BusinessForm>(key: K, value: BusinessForm[K]) => {
@@ -124,12 +136,8 @@ export function Business() {
     if (errors[key]) setErrors((previous) => ({ ...previous, [key]: undefined }));
   };
 
-  const startCreate = () => {
-    setMode('create');
-    setForm(EMPTY_FORM);
-    setErrors({});
-  };
   const cancelCreate = () => {
+    if (!activeBusiness) return;
     setMode('edit');
     setForm(formFromBusiness(activeBusiness));
     setErrors({});
@@ -228,7 +236,7 @@ export function Business() {
         actions={
           mode === 'create' ? (
             <>
-              <Button variant="secondary" onClick={cancelCreate}><X className="h-4 w-4" aria-hidden="true" />Cancel</Button>
+              {activeBusiness && <Button variant="secondary" onClick={cancelCreate}><X className="h-4 w-4" aria-hidden="true" />Cancel</Button>}
               <Button onClick={handleSave}><Check className="h-4 w-4" aria-hidden="true" />Create business</Button>
             </>
           ) : (

@@ -8,6 +8,7 @@ import {
   Palette,
   Package,
   Settings,
+  Shield,
   Sparkles,
   Store,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, keywords: 'overview home stats' },
       { to: '/business', label: 'My Business', icon: Store, keywords: 'profile brand logo colors' },
       { to: '/products', label: 'Products', icon: Package, keywords: 'catalogue catalog items prices images' },
+      { to: '/admin', label: 'Admin Dashboard', icon: Shield, keywords: 'admin users usage credits' },
     ],
   },
   {

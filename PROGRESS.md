@@ -14,7 +14,8 @@ Last updated: 2026-12-18
 - Real AI tested: Gemini and Groq keys added; post-copy and chat calls succeeded (credits 46/50).
 
 ## Pending
-- Phase 3: product image background removal and Canvas creative templates.
+- Phase 3 partial: background removal done with Python (rembg, u2netp). Frontend Remove background button in Products.
+- Phase 3 pending: Canvas creative templates.
 - Phase 4 backend done: Pexels/Pixabay search with 10-minute cache and not-configured handling.
 - Phase 4 frontend: stockMediaApi client added.
 - Pending: add real PEXELS_API_KEY and PIXABAY_API_KEY, then test live search.

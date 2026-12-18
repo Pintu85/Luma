@@ -9,6 +9,7 @@ import { cn, errorMessage, readImageAsDataUrl, uid } from '@/lib/utils';
 import { readStorage, writeStorage } from '@/services/storageService';
 import { readApiSession } from '@/services/authService';
 import { uploadImage } from '@/services/mediaApi';
+import { removeBackground } from '@/services/backgroundRemovalApi';
 import {
   createProductOnApi,
   deleteProductOnApi,
@@ -99,10 +100,12 @@ export function Products() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [removingBg, setRemovingBg] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bgFileRef = useRef<HTMLInputElement>(null);
 
   const localKey = activeBusiness ? `products:${activeBusiness.id}` : '';
 
@@ -180,6 +183,25 @@ export function Products() {
     } finally {
       setUploadBusy(false);
       if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const handleRemoveBackground = async (file: File | undefined) => {
+    if (!file) return;
+    if (!apiMode) {
+      toast('Background removal needs the Luma API. Sign in with the server.', 'info');
+      if (bgFileRef.current) bgFileRef.current.value = '';
+      return;
+    }
+    setRemovingBg(true);
+    try {
+      setField('imageUrl', await removeBackground(file));
+      toast('Background removed.', 'success');
+    } catch (error) {
+      toast(errorMessage(error), 'error');
+    } finally {
+      setRemovingBg(false);
+      if (bgFileRef.current) bgFileRef.current.value = '';
     }
   };
 
@@ -514,6 +536,14 @@ export function Products() {
                     {uploadBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
                     {form.imageUrl ? 'Replace image' : 'Upload image'}
                   </label>
+                  <label
+                    htmlFor="product-bg-remove"
+                    className={cn('btn btn-secondary h-10 cursor-pointer px-4', (removingBg || !apiMode) && 'pointer-events-none opacity-60')}
+                  >
+                    {removingBg ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImageIcon className="h-4 w-4" aria-hidden="true" />}
+                    Remove background
+                  </label>
+                  <input id="product-bg-remove" ref={bgFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/bmp" className="sr-only" onChange={(event) => void handleRemoveBackground(event.target.files?.[0])} />
                   {form.imageUrl && (
                     <Button variant="ghost" size="sm" onClick={() => setField('imageUrl', '')}>
                       <Trash2 className="h-4 w-4" aria-hidden="true" />

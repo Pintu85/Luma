@@ -14,6 +14,7 @@ import {
   createProductOnApi,
   deleteProductOnApi,
   fetchProducts,
+  importProductsOnApi,
   updateProductOnApi,
   type ProductInput,
 } from '@/services/productApi';
@@ -95,6 +96,13 @@ export function Products() {
   const [loadError, setLoadError] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importSource, setImportSource] = useState('dummyjson');
+  const [importBusy, setImportBusy] = useState(false);
+  const [importStoreUrl, setImportStoreUrl] = useState('');
+  const [importAccessToken, setImportAccessToken] = useState('');
+  const [importConsumerKey, setImportConsumerKey] = useState('');
+  const [importConsumerSecret, setImportConsumerSecret] = useState('');
   const [editing, setEditing] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [formError, setFormError] = useState('');
@@ -183,6 +191,35 @@ export function Products() {
     } finally {
       setUploadBusy(false);
       if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const handleImportProducts = async () => {
+    if (!activeBusiness) return;
+    const session = readApiSession();
+    if (!apiMode || !session) {
+      toast('Product import needs the Luma API. Sign in with the server.', 'info');
+      return;
+    }
+    setImportBusy(true);
+    try {
+      const result = await importProductsOnApi(session.token, activeBusiness.id, {
+        source: importSource,
+        storeUrl: importStoreUrl || undefined,
+        accessToken: importAccessToken || undefined,
+        consumerKey: importConsumerKey || undefined,
+        consumerSecret: importConsumerSecret || undefined,
+      });
+      const session2 = readApiSession();
+      if (session2) {
+        setProducts(await fetchProducts(session2.token, activeBusiness.id));
+      }
+      toast(`Imported ${result.imported} products from ${result.source}.`, 'success');
+      setImportOpen(false);
+    } catch (error) {
+      toast(errorMessage(error), 'error');
+    } finally {
+      setImportBusy(false);
     }
   };
 
@@ -296,10 +333,16 @@ export function Products() {
         title="Products"
         description={`Products for ${activeBusiness.name}. Use them as the source for posts, reels and promotions.`}
         actions={
-          <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add product
-          </Button>
+          <>
+            <Button variant="secondary" onClick={() => setImportOpen(true)}>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Import products
+            </Button>
+            <Button onClick={openCreate}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add product
+            </Button>
+          </>
         }
       />
 
@@ -571,6 +614,62 @@ export function Products() {
               </label>
             </div>
           </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={importOpen}
+        onClose={() => !importBusy && setImportOpen(false)}
+        title="Import products"
+        description="Bring products in from DummyJSON, Shopify or WooCommerce."
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setImportOpen(false)} disabled={importBusy}>
+              <X className="h-4 w-4" aria-hidden="true" />
+              Cancel
+            </Button>
+            <Button onClick={() => void handleImportProducts()} loading={importBusy}>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Import
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="label">Source</label>
+            <Select value={importSource} onChange={(event) => setImportSource(event.target.value)}>
+              <option value="dummyjson">DummyJSON (demo, no keys)</option>
+              <option value="shopify">Shopify (needs store URL + access token)</option>
+              <option value="woocommerce">WooCommerce (needs store URL + consumer keys)</option>
+            </Select>
+          </div>
+          {(importSource === 'shopify' || importSource === 'woocommerce') && (
+            <div>
+              <label className="label">Store URL</label>
+              <input className="input" value={importStoreUrl} onChange={(event) => setImportStoreUrl(event.target.value)} placeholder="https://your-store.myshopify.com" />
+            </div>
+          )}
+          {importSource === 'shopify' && (
+            <div>
+              <label className="label">Access token</label>
+              <input className="input" value={importAccessToken} onChange={(event) => setImportAccessToken(event.target.value)} />
+            </div>
+          )}
+          {importSource === 'woocommerce' && (
+            <>
+              <div>
+                <label className="label">Consumer key</label>
+                <input className="input" value={importConsumerKey} onChange={(event) => setImportConsumerKey(event.target.value)} />
+              </div>
+              <div>
+                <label className="label">Consumer secret</label>
+                <input className="input" value={importConsumerSecret} onChange={(event) => setImportConsumerSecret(event.target.value)} />
+              </div>
+            </>
+          )}
+          <p className="help">Products are added to the active business. Duplicates are not removed automatically.</p>
         </div>
       </Modal>
 

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   CalendarDays,
+  CreditCard,
   Film,
   FolderOpen,
   LayoutDashboard,
@@ -36,6 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/business', label: 'My Business', icon: Store, keywords: 'profile brand logo colors' },
       { to: '/products', label: 'Products', icon: Package, keywords: 'catalogue catalog items prices images' },
       { to: '/admin', label: 'Admin Dashboard', icon: Shield, keywords: 'admin users usage credits' },
+      { to: '/billing', label: 'Billing & Email', icon: CreditCard, keywords: 'billing payment email resend razorpay credits' },
     ],
   },
   {

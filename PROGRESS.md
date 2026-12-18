@@ -27,7 +27,7 @@ Last updated: 2026-12-18
 - Phase 5 done: FFmpeg Reels MP4 export (1080x1920, H.264). Backend endpoint + frontend Export MP4 button.
 - Phase 6: Meta OAuth and publishing plus background jobs.
 - Phase 7: Shopify, WooCommerce, and DummyJSON integration.
-- Phase 8: email and payment test mode.
+- Phase 8 partial: email (Resend) and payment (Razorpay) test mode scaffolding added with not-configured handling. Needs RESEND_API_KEY and RAZORPAY_KEY_ID/SECRET to live-test.
 - Phase 9: admin API integrations dashboard.
 - Phase 10: failure, rate-limit, and security tests.
 - Confirm Unback runtime choice: Docker or Python.

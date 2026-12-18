@@ -5,6 +5,7 @@ import { ToastHost } from '@/components/ui/ToastHost';
 import { Assistant } from '@/pages/Assistant';
 import { Business } from '@/pages/Business';
 import { Admin } from '@/pages/Admin';
+import { Billing } from '@/pages/Billing';
 import { CreativeStudio } from '@/pages/CreativeStudio';
 import { CalendarPage } from '@/pages/Calendar';
 import { Dashboard } from '@/pages/Dashboard';
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/library" element={<Library />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/billing" element={<Billing />} />
           <Route path="/creatives" element={<CreativeStudio />} />
           <Route path="/instagram" element={<InstagramManager />} />
           <Route path="/assistant" element={<Assistant />} />

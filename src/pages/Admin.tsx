@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Shield, Users, Package, Building2, Sparkles, AlertCircle } from 'lucide-react';
+import { Shield, Users, Package, Building2, Sparkles, AlertCircle, Plug } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useAppStore } from '@/store/useAppStore';
-import { fetchAdminOverview, fetchAdminUsers, fetchAdminUsage } from '@/services/adminApi';
-import type { AdminOverview, AdminUser, AdminUsage } from '@/services/adminApi';
+import { fetchAdminOverview, fetchAdminUsers, fetchAdminUsage, fetchAdminIntegrations } from '@/services/adminApi';
+import type { AdminOverview, AdminUser, AdminUsage, AdminIntegration } from '@/services/adminApi';
 
 export function Admin() {
   const authMode = useAppStore((state) => state.authMode);
@@ -11,6 +11,7 @@ export function Admin() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usage, setUsage] = useState<AdminUsage[]>([]);
+  const [integrations, setIntegrations] = useState<AdminIntegration[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,12 +22,13 @@ export function Admin() {
     }
     let cancelled = false;
     setLoading(true);
-    Promise.all([fetchAdminOverview(), fetchAdminUsers(), fetchAdminUsage(50)])
-      .then(([o, u, g]) => {
+    Promise.all([fetchAdminOverview(), fetchAdminUsers(), fetchAdminUsage(50), fetchAdminIntegrations()])
+      .then(([o, u, g, i]) => {
         if (cancelled) return;
         setOverview(o);
         setUsers(u);
         setUsage(g);
+        setIntegrations(i);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -128,6 +130,41 @@ export function Admin() {
                   <td className="py-2 pr-3 text-muted">{log.provider}</td>
                   <td className="py-2 pr-3 text-ink">{log.status}</td>
                   <td className="py-2 text-rose-600 dark:text-rose-400">{log.errorMessage ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {integrations.length > 0 && (
+        <section className="card overflow-x-auto p-5">
+          <h2 className="mb-3 text-base font-bold text-ink">API integrations</h2>
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead>
+              <tr className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+                <th className="pb-2 pr-3">Integration</th>
+                <th className="pb-2 pr-3">Group</th>
+                <th className="pb-2 pr-3">Status</th>
+                <th className="pb-2">Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {integrations.map((item) => (
+                <tr key={item.key} className="border-t border-line">
+                  <td className="py-2 pr-3 text-ink">
+                    <span className="inline-flex items-center gap-2">
+                      <Plug className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                      {item.name}
+                    </span>
+                  </td>
+                  <td className="py-2 pr-3 text-muted">{item.group}</td>
+                  <td className="py-2 pr-3">
+                    <span className={item.configured ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
+                      {item.configured ? 'Configured' : 'Not configured'}
+                    </span>
+                  </td>
+                  <td className="py-2 text-muted">{item.detail}</td>
                 </tr>
               ))}
             </tbody>

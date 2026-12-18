@@ -47,3 +47,19 @@ export async function fetchAdminUsage(take = 50): Promise<AdminUsage[]> {
   if (!session) throw new Error('Your session has ended. Sign in again.');
   return apiRequest<AdminUsage[]>(`/api/admin/usage?take=${take}`, { token: session.token });
 }
+
+export interface AdminIntegration {
+  key: string;
+  name: string;
+  group: string;
+  configured: boolean;
+  detail: string;
+  testMode?: boolean;
+  keyId?: string | null;
+}
+
+export async function fetchAdminIntegrations(): Promise<AdminIntegration[]> {
+  const session = readApiSession();
+  if (!session) throw new Error('Your session has ended. Sign in again.');
+  return apiRequest<AdminIntegration[]>('/api/admin/integrations', { token: session.token });
+}

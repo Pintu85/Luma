@@ -27,6 +27,7 @@ Last updated: 2026-12-18
 - Phase 5 done: FFmpeg Reels MP4 export (1080x1920, H.264) backend + frontend button.
 - Phase 7 partial: product import from DummyJSON live-tested; Shopify/WooCommerce need keys.
 - Phase 9 done: admin dashboard (overview, users, AI usage); admin role seeded for demo user.
+- Phase 9 done: admin API integrations panel (server-side integration status endpoint + Admin UI).
 
 ## Pending
 - Phase 6: Meta OAuth and publishing plus background jobs (no keys).

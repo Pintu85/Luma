@@ -1,7 +1,7 @@
 # Luma Social Studio - Progress Tracker
 
 Project: Luma frontend (React 19 + Vite + TypeScript)
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
 ## Done
 - Phase 1 and Phase 2 UI work is committed and pushed.
@@ -11,9 +11,9 @@ Last updated: 2026-12-17
 - AI not-configured status is shown when keys are missing.
 - Server-side credits are shown in Settings in API mode.
 - Frontend build passes (`npm run build`).
+- Real AI tested: Gemini and Groq keys added; post-copy and chat calls succeeded (credits 46/50).
 
 ## Pending
-- Add real `GEMINI_API_KEY` and `GROQ_API_KEY`, then test real AI generation.
 - Phase 3: product image background removal and Canvas creative templates.
 - Phase 4: stock media search with Pexels and Pixabay.
 - Phase 5: Reels MP4 export.

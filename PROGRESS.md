@@ -15,6 +15,7 @@ Last updated: 2026-12-18
 
 ## Pending
 - Phase 3 done: background removal (Python rembg) + Canvas creative templates (Creative Studio page).
+- Phase 6 partial: Meta OAuth scaffolding (status/connect/callback/publish) added. Not configured (no keys).
 - Phase 4 backend done: Pexels/Pixabay search with 10-minute cache and not-configured handling.
 - Pixabay API key added and live search tested.
 - Pexels key unavailable: new key issuance is paused. Pexels stays not-configured until a key is available.

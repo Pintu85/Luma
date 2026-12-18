@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import instagramSeed from '@/data/instagram.json';
+import { getMetaConnectUrl, getMetaStatus } from '@/services/metaApi';
 import { BusinessAvatar } from '@/components/ui/BusinessAvatar';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -76,7 +77,49 @@ export function InstagramManager() {
   const activeBusinessId = useAppStore((state) => state.activeBusinessId);
   const posts = useAppStore((state) => state.posts);
   const reels = useAppStore((state) => state.reels);
+  const authMode = useAppStore((state) => state.authMode);
+  const toast = useAppStore((state) => state.toast);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [metaBusy, setMetaBusy] = useState(false);
+  const [metaStatus, setMetaStatus] = useState<{ configured: boolean; connected: boolean } | null>(null);
+  const apiMode = authMode === 'api';
+
+  useEffect(() => {
+    if (!apiMode) return;
+    let cancelled = false;
+    getMetaStatus()
+      .then((status) => {
+        if (!cancelled) setMetaStatus({ configured: status.configured, connected: status.connected });
+      })
+      .catch(() => {
+        if (!cancelled) setMetaStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiMode]);
+
+  const handleConnectMeta = async () => {
+    if (!apiMode) {
+      setConnectOpen(true);
+      return;
+    }
+    setMetaBusy(true);
+    try {
+      const status = await getMetaStatus();
+      setMetaStatus({ configured: status.configured, connected: status.connected });
+      if (!status.configured) {
+        toast('Meta is not configured on the API server.', 'info');
+        return;
+      }
+      const url = await getMetaConnectUrl();
+      window.location.href = url;
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not connect to Meta.', 'error');
+    } finally {
+      setMetaBusy(false);
+    }
+  };
 
   const activeBusiness = businesses.find((business) => business.id === activeBusinessId) ?? businesses[0];
   if (!activeBusiness) {
@@ -109,7 +152,7 @@ export function InstagramManager() {
         title="Instagram Manager"
         description={`A preview of how ${activeBusiness.name} shows up on Instagram. This screen uses sample data and does not connect to a real account.`}
         actions={
-          <Button variant="secondary" onClick={() => setConnectOpen(true)}>
+          <Button variant="secondary" onClick={() => void handleConnectMeta()} disabled={metaBusy}>
             <InstagramGlyph className="h-4 w-4" aria-hidden="true" />
             Connect Instagram
           </Button>
@@ -143,7 +186,7 @@ export function InstagramManager() {
               <div className="w-fit rounded-full ring-4 ring-surface">
                 <BusinessAvatar business={activeBusiness} size="xl" className="!rounded-full" />
               </div>
-              <Button size="sm" onClick={() => setConnectOpen(true)}>
+              <Button size="sm" onClick={() => void handleConnectMeta()} disabled={metaBusy}>
                 <InstagramGlyph className="h-3.5 w-3.5" aria-hidden="true" />Connect
               </Button>
             </div>

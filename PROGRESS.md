@@ -20,6 +20,7 @@ Last updated: 2026-12-18
 - Phase 9 done: admin dashboard (overview, users, AI usage). Admin role seeded for demo user.
 - Phase 4 backend done: Pexels/Pixabay search with 10-minute cache and not-configured handling.
 - Pixabay API key added and live search tested.
+- Fixed Pixabay per_page minimum (3).
 - Pexels key unavailable: new key issuance is paused. Pexels stays not-configured until a key is available.
 - Phase 4 frontend: stockMediaApi client added.
 - Pending: add real PEXELS_API_KEY and PIXABAY_API_KEY, then test live search.

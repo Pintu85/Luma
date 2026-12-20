@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   settings: 'settings',
   chat: 'chat',
   session: 'session',
+  dataMode: 'dataMode',
 } as const;
 
 const RELATIVE_DATE = /^@([+-])(\d+)([dhm])(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/;

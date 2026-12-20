@@ -6,6 +6,9 @@ export interface ReelExportSceneInput {
   duration: number;
   onScreenText: string;
   voiceover: string;
+  imageUrl?: string | null;
+  preRendered?: boolean;
+  overlayUrl?: string | null;
 }
 
 export interface ReelExportResult {

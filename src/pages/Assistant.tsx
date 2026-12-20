@@ -47,6 +47,7 @@ export function Assistant() {
   const clearChat = useAppStore((state) => state.clearChat);
   const spendCredit = useAppStore((state) => state.spendCredit);
   const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
   const aiStatus = useAppStore((state) => state.aiStatus);
   const toast = useAppStore((state) => state.toast);
 
@@ -59,7 +60,7 @@ export function Assistant() {
 
   const business = businesses.find((item) => item.id === activeBusinessId) ?? businesses[0];
   const credits = settings.ai.credits;
-  const aiNotConfigured = authMode === 'api' && aiStatus !== null && !aiStatus.configured;
+  const aiNotConfigured = authMode === 'api' && dataMode === 'real' && aiStatus !== null && !aiStatus.configured;
 
   async function send(raw: string) {
     const clean = raw.trim();
@@ -128,7 +129,7 @@ export function Assistant() {
   };
 
   if (!business) {
-    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Reset the demo workspace in Settings.</div>;
+    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Create one in My Business.</div>;
   }
 
   const lastMessage = messages[messages.length - 1];

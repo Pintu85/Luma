@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -33,6 +33,7 @@ import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ScheduleModal } from '@/components/ui/ScheduleModal';
 import { Select } from '@/components/ui/Select';
+import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { InstagramPreviewCard } from '@/components/creative/InstagramPreviewCard';
 import {
@@ -60,6 +61,8 @@ import {
   uid,
 } from '@/lib/utils';
 import { ai } from '@/services/aiService';
+import { publishPostToInstagram } from '@/services/metaApi';
+import { renderPostDesignToJpeg } from '@/lib/renderPostImage';
 import { useAppStore } from '@/store/useAppStore';
 import type { ContentPost, ContentStatus, DesignFont, Objective, PostDesign, PostTemplateId, TextAlign, Tone } from '@/types';
 
@@ -91,6 +94,7 @@ export function PostCreator() {
   const savePost = useAppStore((state) => state.savePost);
   const spendCredit = useAppStore((state) => state.spendCredit);
   const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
   const aiStatus = useAppStore((state) => state.aiStatus);
   const setActiveBusiness = useAppStore((state) => state.setActiveBusiness);
   const toast = useAppStore((state) => state.toast);
@@ -129,13 +133,25 @@ export function PostCreator() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [stockOpen, setStockOpen] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
   const designFileRef = useRef<HTMLInputElement>(null);
 
   const business = businesses.find((item) => item.id === businessId) ?? businesses[0];
+
+  // Keep selected business & default audience in sync with the top-bar switcher for new posts.
+  useEffect(() => {
+    if (editingId || !activeBusinessId || activeBusinessId === businessId) return;
+    const next = businesses.find((item) => item.id === activeBusinessId);
+    if (!next) return;
+    setBusinessId(next.id);
+    if (next.targetAudience) setAudience(next.targetAudience);
+  }, [activeBusinessId, businesses, businessId, editingId]);
+
   if (!business) {
-    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Reset the demo workspace in Settings.</div>;
+    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Create one in My Business.</div>;
   }
 
   const currentCaption = captions[selectedCaption] ?? captions[0] ?? '';
@@ -143,7 +159,7 @@ export function PostCreator() {
   const currentCta = ctas[selectedCta] ?? ctas[0] ?? '';
   const showPreviewAside = step !== 1 && (hasCopy || captions.length > 0);
   const credits = settings.ai.credits;
-  const aiNotConfigured = authMode === 'api' && aiStatus !== null && !aiStatus.configured;
+  const aiNotConfigured = authMode === 'api' && dataMode === 'real' && aiStatus !== null && !aiStatus.configured;
 
   const handleBusinessChange = (id: string) => {
     setBusinessId(id);
@@ -330,6 +346,7 @@ export function PostCreator() {
       setSavedStatus('draft');
       setScheduledAt(null);
       toast('Draft saved to your Content Library.', 'success');
+      navigate('/library');
     }
   };
 
@@ -344,7 +361,40 @@ export function PostCreator() {
     }
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
+    const isRealPublish = authMode === 'api' && dataMode === 'real';
+    if (isRealPublish) {
+      const fullCaption = hashtags.length > 0 ? `${currentCaption}\n\n${hashtags.join(' ')}` : currentCaption;
+      setPublishing(true);
+      try {
+        // Render the exact designed graphic (with uploaded photo if present) to a 1080px JPEG.
+        let imageToPublish: string;
+        try {
+          imageToPublish = await renderPostDesignToJpeg(design, business);
+        } catch {
+          if (design.uploadImage?.trim()) {
+            imageToPublish = design.uploadImage.trim();
+          } else {
+            throw new Error('Could not render post design to an image.');
+          }
+        }
+        await publishPostToInstagram(fullCaption, imageToPublish);
+        const post = persistPost({ status: 'published', publishedAt: new Date().toISOString(), scheduledAt: null });
+        if (post) {
+          setSavedStatus('published');
+          setScheduledAt(null);
+        }
+        setPublishOpen(false);
+        toast('Post published live to Instagram!', 'success');
+        navigate('/instagram');
+      } catch (error) {
+        toast(errorMessage(error) || 'Could not publish to Instagram.', 'error');
+      } finally {
+        setPublishing(false);
+      }
+      return;
+    }
+
     const post = persistPost({ status: 'published', publishedAt: new Date().toISOString(), scheduledAt: null });
     if (post) {
       setPublishOpen(false);
@@ -889,6 +939,14 @@ export function PostCreator() {
                         {uploadBusy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Upload className="h-5 w-5" aria-hidden="true" />}
                         {design.uploadImage ? 'Image added' : 'Upload image'}
                       </label>
+                      <button
+                        type="button"
+                        onClick={() => setStockOpen(true)}
+                        className="flex h-[112px] w-[104px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand-200 bg-brand-50/30 text-center text-[11px] font-bold text-brand-700 transition hover:border-brand-400 hover:bg-brand-50 dark:border-brand-500/35 dark:bg-brand-500/10 dark:text-brand-200"
+                      >
+                        <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                        Stock photos
+                      </button>
                     </div>
                     <p className="help">Uploads are resized and stored in this browser. Keep them small if you add many posts.</p>
                   </section>
@@ -977,8 +1035,9 @@ export function PostCreator() {
                     </div>
 
                     <div className="mt-5 flex flex-wrap gap-2">
-                      <Button onClick={() => setPublishOpen(true)}>
-                        <Rocket className="h-4 w-4" aria-hidden="true" />Mark as Published
+                      <Button onClick={() => setPublishOpen(true)} loading={publishing} disabled={publishing}>
+                        {!publishing && <Rocket className="h-4 w-4" aria-hidden="true" />}
+                        {publishing ? 'Publishing…' : authMode === 'api' && dataMode === 'real' ? 'Publish to Instagram' : 'Mark as Published'}
                       </Button>
                       <Button variant="secondary" onClick={() => setScheduleOpen(true)}>
                         <CalendarClock className="h-4 w-4" aria-hidden="true" />Schedule Post
@@ -990,7 +1049,11 @@ export function PostCreator() {
                         <Eye className="h-4 w-4" aria-hidden="true" />Preview Post
                       </Button>
                     </div>
-                    <p className="help">Publishing and scheduling are simulated. Nothing is sent to Instagram.</p>
+                    <p className="help">
+                      {authMode === 'api' && dataMode === 'real'
+                        ? 'Uploads your image via Cloudflare R2 and publishes directly to your connected Instagram Business account. Scheduling is saved in Luma.'
+                        : 'Demo mode: publishing and scheduling are simulated. Nothing is sent to Instagram.'}
+                    </p>
                   </section>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1093,11 +1156,16 @@ export function PostCreator() {
 
       <ConfirmDialog
         open={publishOpen}
-        onClose={() => setPublishOpen(false)}
-        onConfirm={handlePublish}
-        title="Mark this post as published?"
-        description="This is a simulation. Luma will mark the post as published and add it to your Content Library. Nothing will be sent to Instagram."
-        confirmLabel="Mark as published"
+        onClose={() => !publishing && setPublishOpen(false)}
+        onConfirm={() => void handlePublish()}
+        loading={publishing}
+        title={authMode === 'api' && dataMode === 'real' ? 'Publish this post to Instagram?' : 'Mark this post as published?'}
+        description={
+          authMode === 'api' && dataMode === 'real'
+            ? 'This will upload your image to Cloudflare R2 (if needed) and publish it live to your connected Instagram Business account.'
+            : 'This is a simulation. Luma will mark the post as published and add it to your Content Library. Nothing will be sent to Instagram.'
+        }
+        confirmLabel={publishing ? 'Publishing…' : authMode === 'api' && dataMode === 'real' ? 'Publish live' : 'Mark as published'}
         tone="primary"
       />
 
@@ -1109,6 +1177,16 @@ export function PostCreator() {
         description="This clears the current post from the editor. Items already saved in your Content Library stay there."
         confirmLabel="Start over"
         cancelLabel="Keep editing"
+      />
+
+      <StockPhotoPicker
+        open={stockOpen}
+        onClose={() => setStockOpen(false)}
+        initialQuery={topic.trim().split(/\s+/).slice(0, 3).join(' ') || business.category || 'fashion'}
+        onSelect={(item) => {
+          setDesign((previous) => ({ ...previous, uploadImage: item.url, sampleImage: null }));
+          toast(`Added stock photo from ${item.source}.`, 'success');
+        }}
       />
     </div>
   );

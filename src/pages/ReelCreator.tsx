@@ -35,6 +35,7 @@ import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ScheduleModal } from '@/components/ui/ScheduleModal';
 import { Select } from '@/components/ui/Select';
+import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { ReelPlayer } from '@/components/creative/ReelPlayer';
 import {
@@ -47,7 +48,9 @@ import {
 } from '@/lib/constants';
 import { cn, copyToClipboard, errorMessage, formatDateTime, readImageAsDataUrl, truncate, uid } from '@/lib/utils';
 import { ai } from '@/services/aiService';
+import { publishReelToInstagram } from '@/services/metaApi';
 import { exportReelMp4 } from '@/services/reelExportApi';
+import { renderReelScene } from '@/lib/renderReelScene';
 import { useAppStore } from '@/store/useAppStore';
 import type { ContentStatus, Reel, ReelDuration, ReelMedia, ReelScene, ReelStyle } from '@/types';
 
@@ -90,6 +93,7 @@ export function ReelCreator() {
   const saveReel = useAppStore((state) => state.saveReel);
   const spendCredit = useAppStore((state) => state.spendCredit);
   const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
   const aiStatus = useAppStore((state) => state.aiStatus);
   const setActiveBusiness = useAppStore((state) => state.setActiveBusiness);
   const toast = useAppStore((state) => state.toast);
@@ -134,7 +138,9 @@ export function ReelCreator() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [stockOpen, setStockOpen] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportUrl, setExportUrl] = useState<string | null>(null);
@@ -142,11 +148,11 @@ export function ReelCreator() {
 
   const business = businesses.find((item) => item.id === businessId) ?? businesses[0];
   if (!business) {
-    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Reset the demo workspace in Settings.</div>;
+    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Create one in My Business.</div>;
   }
 
   const credits = settings.ai.credits;
-  const aiNotConfigured = authMode === 'api' && aiStatus !== null && !aiStatus.configured;
+  const aiNotConfigured = authMode === 'api' && dataMode === 'real' && aiStatus !== null && !aiStatus.configured;
   const currentVoiceover = scenes.map((scene) => scene.voiceover.trim()).filter(Boolean).join(' ');
   const totalDuration = scenes.reduce((sum, scene) => sum + scene.duration, 0);
   const savedReel = editingId ? reels.find((reel) => reel.id === editingId) : null;
@@ -360,6 +366,7 @@ export function ReelCreator() {
       setSavedStatus('draft');
       setScheduledAt(null);
       toast('Reel saved to your Content Library as a draft.', 'success');
+      navigate('/library');
     }
   };
 
@@ -374,7 +381,66 @@ export function ReelCreator() {
     }
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
+    const isRealPublish = authMode === 'api' && dataMode === 'real';
+    if (isRealPublish) {
+      let videoUrl = exportUrl;
+      if (!videoUrl) {
+        if (scenes.length === 0) {
+          setPublishOpen(false);
+          toast('Add at least one scene before publishing a Reel.', 'error');
+          return;
+        }
+        setPublishing(true);
+        try {
+          const renderedScenes = await Promise.all(
+            scenes.map(async (scene, index) => {
+              const rawImg = imageMedia.length > 0 ? imageMedia[index % imageMedia.length].src : null;
+              const rendered = await renderReelScene(scene, index, scenes.length, { coverGradient }, business, rawImg);
+              return {
+                label: scene.label || `Scene ${index + 1}`,
+                duration: scene.duration,
+                onScreenText: scene.onScreenText,
+                voiceover: scene.voiceover,
+                imageUrl: rendered.imageUrl,
+                overlayUrl: rendered.overlayUrl,
+                preRendered: rendered.preRendered,
+              };
+            }),
+          );
+          const exported = await exportReelMp4(renderedScenes, title.trim() || 'Luma Reel', duration);
+          videoUrl = exported.url.startsWith('http')
+            ? exported.url
+            : `${import.meta.env.VITE_API_URL ?? 'http://localhost:5066'}${exported.url}`;
+          setExportUrl(videoUrl);
+        } catch (error) {
+          setPublishing(false);
+          toast(errorMessage(error) || 'Could not export the Reel MP4.', 'error');
+          return;
+        }
+      } else {
+        setPublishing(true);
+      }
+
+      const fullCaption = hashtags.length > 0 ? `${caption.trim()}\n\n${hashtags.join(' ')}` : caption.trim();
+      try {
+        await publishReelToInstagram(fullCaption, videoUrl);
+        const reel = persistReel({ status: 'published', publishedAt: new Date().toISOString(), scheduledAt: null });
+        if (reel) {
+          setSavedStatus('published');
+          setScheduledAt(null);
+        }
+        setPublishOpen(false);
+        toast('Reel published live to Instagram!', 'success');
+        navigate('/instagram');
+      } catch (error) {
+        toast(errorMessage(error) || 'Could not publish Reel to Instagram.', 'error');
+      } finally {
+        setPublishing(false);
+      }
+      return;
+    }
+
     const reel = persistReel({ status: 'published', publishedAt: new Date().toISOString(), scheduledAt: null });
     if (reel) {
       setPublishOpen(false);
@@ -395,17 +461,25 @@ export function ReelCreator() {
     }
     setExporting(true);
     try {
-      const result = await exportReelMp4(
-        scenes.map((scene, index) => ({
-          label: scene.label || `Scene ${index + 1}`,
-          duration: scene.duration,
-          onScreenText: scene.onScreenText,
-          voiceover: scene.voiceover,
-        })),
-        title.trim() || 'Luma Reel',
-        duration,
+      const renderedScenes = await Promise.all(
+        scenes.map(async (scene, index) => {
+          const rawImg = imageMedia.length > 0 ? imageMedia[index % imageMedia.length].src : null;
+          const rendered = await renderReelScene(scene, index, scenes.length, { coverGradient }, business, rawImg);
+          return {
+            label: scene.label || `Scene ${index + 1}`,
+            duration: scene.duration,
+            onScreenText: scene.onScreenText,
+            voiceover: scene.voiceover,
+            imageUrl: rendered.imageUrl,
+            overlayUrl: rendered.overlayUrl,
+            preRendered: rendered.preRendered,
+          };
+        }),
       );
-      const fullUrl = `${import.meta.env.VITE_API_URL ?? 'http://localhost:5066'}${result.url}`;
+      const result = await exportReelMp4(renderedScenes, title.trim() || 'Luma Reel', duration);
+      const fullUrl = result.url.startsWith('http')
+        ? result.url
+        : `${import.meta.env.VITE_API_URL ?? 'http://localhost:5066'}${result.url}`;
       setExportUrl(fullUrl);
       toast('MP4 exported. Use the download link below.', 'success');
     } catch (error) {
@@ -776,6 +850,14 @@ export function ReelCreator() {
                         {mediaBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
                         {mediaBusy ? 'Processing…' : 'Upload images or clips'}
                       </label>
+                      <Button
+                        variant="secondary"
+                        onClick={() => setStockOpen(true)}
+                        disabled={media.length >= MAX_MEDIA}
+                      >
+                        <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                        Stock photos
+                      </Button>
                       {SAMPLE_IMAGES.map((sample) => (
                         <button key={sample.id} type="button" onClick={() => addSampleMedia(sample.src, sample.name)} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface pl-1.5 pr-3 text-xs font-semibold text-ink shadow-soft transition hover:border-brand-300 hover:bg-brand-50/50 dark:hover:bg-white/[0.04]">
                           <img src={sample.src} alt="" className="h-7 w-7 rounded-lg object-cover" />
@@ -914,7 +996,10 @@ export function ReelCreator() {
                     </div>
 
                     <div className="mt-5 flex flex-wrap gap-2">
-                      <Button onClick={() => setPublishOpen(true)}><Rocket className="h-4 w-4" aria-hidden="true" />Mark as Published</Button>
+                      <Button onClick={() => setPublishOpen(true)} loading={publishing} disabled={publishing}>
+                        {!publishing && <Rocket className="h-4 w-4" aria-hidden="true" />}
+                        {publishing ? 'Publishing…' : authMode === 'api' && dataMode === 'real' ? 'Publish Reel to Instagram' : 'Mark as Published'}
+                      </Button>
                       <Button variant="secondary" onClick={() => setScheduleOpen(true)}><CalendarClock className="h-4 w-4" aria-hidden="true" />Schedule Reel</Button>
                       <Button variant="secondary" onClick={saveDraft}><Save className="h-4 w-4" aria-hidden="true" />Save as Draft</Button>
                       <Button variant="ghost" onClick={() => setPreviewOpen(true)}><Eye className="h-4 w-4" aria-hidden="true" />Preview Reel</Button>
@@ -926,7 +1011,11 @@ export function ReelCreator() {
                         <span className="ml-2 text-xs text-emerald-700/80 dark:text-emerald-300/80">(1080×1920, H.264)</span>
                       </div>
                     )}
-                    <p className="help">Publishing is simulated. Use Export MP4 to create a real 1080×1920 video from your storyboard scenes.</p>
+                    <p className="help">
+                      {authMode === 'api' && dataMode === 'real'
+                        ? 'Exports a 1080×1920 MP4 (if not already exported), uploads via Cloudflare R2, and publishes live to Instagram Reels.'
+                        : 'Demo mode: publishing is simulated. Use Export MP4 to create a real 1080×1920 video from your storyboard scenes.'}
+                    </p>
                   </section>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -991,9 +1080,39 @@ export function ReelCreator() {
 
       <ScheduleModal open={scheduleOpen} onClose={() => setScheduleOpen(false)} onConfirm={handleScheduleConfirm} title="Schedule Reel" description="Pick when this Reel should go live. This demo saves the schedule in your browser and does not publish to Instagram." initialDate={scheduledAt} confirmLabel={savedStatus === 'scheduled' ? 'Update schedule' : 'Schedule Reel'} />
 
-      <ConfirmDialog open={publishOpen} onClose={() => setPublishOpen(false)} onConfirm={handlePublish} title="Mark this Reel as published?" description="This is a simulation. Luma will mark the Reel as published and add it to your Content Library. Nothing will be sent to Instagram." confirmLabel="Mark as published" tone="primary" />
+      <ConfirmDialog
+        open={publishOpen}
+        onClose={() => !publishing && setPublishOpen(false)}
+        onConfirm={() => void handlePublish()}
+        loading={publishing}
+        title={authMode === 'api' && dataMode === 'real' ? 'Publish this Reel to Instagram?' : 'Mark this Reel as published?'}
+        description={
+          authMode === 'api' && dataMode === 'real'
+            ? 'Luma will export the MP4 (if needed), upload it to Cloudflare R2, wait for Meta processing, and publish live to Instagram Reels.'
+            : 'This is a simulation. Luma will mark the Reel as published and add it to your Content Library. Nothing will be sent to Instagram.'
+        }
+        confirmLabel={publishing ? 'Publishing Reel…' : authMode === 'api' && dataMode === 'real' ? 'Publish Reel live' : 'Mark as published'}
+        tone="primary"
+      />
 
       <ConfirmDialog open={resetOpen} onClose={() => setResetOpen(false)} onConfirm={resetAll} title="Start over with a new Reel?" description="This clears the current Reel from the editor. Items already saved in your Content Library stay there." confirmLabel="Start over" cancelLabel="Keep editing" />
+
+      <StockPhotoPicker
+        open={stockOpen}
+        onClose={() => setStockOpen(false)}
+        initialQuery={topic.trim().split(/\s+/).slice(0, 3).join(' ') || business.category || 'fashion'}
+        onSelect={(item) => {
+          if (media.length >= MAX_MEDIA) {
+            toast(`You can add up to ${MAX_MEDIA} clips and images to one Reel.`, 'info');
+            return;
+          }
+          setMedia((previous) => [
+            ...previous,
+            { id: uid('media'), name: item.alt || `${item.source} photo`, kind: 'image', src: item.url },
+          ]);
+          toast(`Added stock photo from ${item.source} to your timeline.`, 'success');
+        }}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Area,
@@ -28,6 +28,8 @@ import {
   Wand2,
 } from 'lucide-react';
 import dashboardSeed from '@/data/dashboard.json';
+import { getMetaInsights } from '@/services/metaApi';
+import type { MetaInsightsResponse } from '@/services/metaApi';
 import { BusinessAvatar } from '@/components/ui/BusinessAvatar';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -111,9 +113,31 @@ export function Dashboard() {
   const posts = useAppStore((state) => state.posts);
   const reels = useAppStore((state) => state.reels);
   const settings = useAppStore((state) => state.settings);
+  const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
+  const isDemoData = dataMode === 'demo';
 
   const [metric, setMetric] = useState<MetricKey>('engagement');
   const [suggestionOffset, setSuggestionOffset] = useState(0);
+  const [liveInsights, setLiveInsights] = useState<MetaInsightsResponse | null>(null);
+
+  useEffect(() => {
+    if (authMode !== 'api' || isDemoData) {
+      setLiveInsights(null);
+      return;
+    }
+    let cancelled = false;
+    getMetaInsights()
+      .then((res) => {
+        if (!cancelled) setLiveInsights(res);
+      })
+      .catch(() => {
+        if (!cancelled) setLiveInsights(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authMode, isDemoData]);
 
   const activeBusiness = businesses.find((business) => business.id === activeBusinessId) ?? businesses[0];
   const businessId = activeBusiness?.id ?? '';
@@ -253,7 +277,7 @@ export function Dashboard() {
         <StatCard
           label="Published Posts"
           value={publishedPosts.length}
-          helper="Marked as published in this demo"
+          helper={isDemoData ? 'Marked as published (demo)' : 'Published posts in your library'}
           icon={CheckCircle2}
           iconClass="bg-emerald-500/12 text-emerald-600 dark:text-emerald-300"
         />
@@ -270,89 +294,147 @@ export function Dashboard() {
       {/* Chart + AI suggestions */}
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
         <section className="card min-w-0 p-5 sm:p-6" aria-label="Social media performance overview">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold tracking-tight text-ink sm:text-[17px]">Performance overview</h2>
-                <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-muted">Sample data</span>
+          {isDemoData ? (
+            <>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-bold tracking-tight text-ink sm:text-[17px]">Performance overview</h2>
+                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-amber-700 dark:text-amber-200">Sample data</span>
+                  </div>
+                  <p className="mt-1 text-[13px] text-muted">
+                    {METRICS[metric].description} · last 12 weeks
+                  </p>
+                </div>
+                <div className="inline-flex w-fit shrink-0 rounded-xl border border-line bg-surface2 p-1" role="tablist" aria-label="Performance metric">
+                  {(Object.keys(METRICS) as MetricKey[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={metric === key}
+                      onClick={() => setMetric(key)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${
+                        metric === key ? 'bg-surface text-ink shadow-soft' : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      {METRICS[key].short}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <p className="mt-1 text-[13px] text-muted">
-                {METRICS[metric].description} · last 12 weeks
-              </p>
-            </div>
-            <div className="inline-flex w-fit shrink-0 rounded-xl border border-line bg-surface2 p-1" role="tablist" aria-label="Performance metric">
-              {(Object.keys(METRICS) as MetricKey[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={metric === key}
-                  onClick={() => setMetric(key)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${
-                    metric === key ? 'bg-surface text-ink shadow-soft' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {METRICS[key].short}
-                </button>
-              ))}
-            </div>
-          </div>
 
-          <div className="mt-4 h-[270px] w-full sm:h-[290px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={performance} margin={{ top: 10, right: 6, left: -22, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="lumaArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#7a54ff" stopOpacity={0.32} />
-                    <stop offset="70%" stopColor="#7a54ff" stopOpacity={0.06} />
-                    <stop offset="100%" stopColor="#7a54ff" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="rgba(128,128,155,0.18)" strokeDasharray="3 4" />
-                <XAxis
-                  dataKey="week"
-                  tickLine={false}
-                  axisLine={false}
-                  dy={8}
-                  tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.55 }}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  width={46}
-                  tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.55 }}
-                  tickFormatter={(value) => (metric === 'engagement' ? `${value}%` : `${value}K`)}
-                />
-                <Tooltip content={<ChartTooltip metric={metric} />} cursor={{ stroke: '#9a82ff', strokeWidth: 1, strokeDasharray: '4 4' }} />
-                <Area
-                  type="monotone"
-                  dataKey={metric}
-                  stroke="#6d4aff"
-                  strokeWidth={2.6}
-                  fill="url(#lumaArea)"
-                  activeDot={{ r: 5, strokeWidth: 3, stroke: '#ffffff', fill: '#6d4aff' }}
-                  dot={false}
-                  isAnimationActive
-                  animationDuration={650}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+              <div className="mt-4 h-[270px] w-full sm:h-[290px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={performance} margin={{ top: 10, right: 6, left: -22, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="lumaArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#7a54ff" stopOpacity={0.32} />
+                        <stop offset="70%" stopColor="#7a54ff" stopOpacity={0.06} />
+                        <stop offset="100%" stopColor="#7a54ff" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} stroke="rgba(128,128,155,0.18)" strokeDasharray="3 4" />
+                    <XAxis
+                      dataKey="week"
+                      tickLine={false}
+                      axisLine={false}
+                      dy={8}
+                      tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.55 }}
+                    />
+                    <YAxis
+                      tickLine={false}
+                      axisLine={false}
+                      width={46}
+                      tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.55 }}
+                      tickFormatter={(value) => (metric === 'engagement' ? `${value}%` : `${value}K`)}
+                    />
+                    <Tooltip content={<ChartTooltip metric={metric} />} cursor={{ stroke: '#9a82ff', strokeWidth: 1, strokeDasharray: '4 4' }} />
+                    <Area
+                      type="monotone"
+                      dataKey={metric}
+                      stroke="#6d4aff"
+                      strokeWidth={2.6}
+                      fill="url(#lumaArea)"
+                      activeDot={{ r: 5, strokeWidth: 3, stroke: '#ffffff', fill: '#6d4aff' }}
+                      dot={false}
+                      isAnimationActive
+                      animationDuration={650}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <div className="flex items-center gap-2 text-[13px]">
-              <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-                {change >= 0 ? '+' : ''}
-                {change}%
-              </span>
-              <span className="text-muted">since week 1</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-muted">
-              <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true" />
-              {METRICS[metric].label} · {formatMetricValue(lastPoint, metric)} now
-            </div>
-          </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <div className="flex items-center gap-2 text-[13px]">
+                  <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    {change >= 0 ? '+' : ''}
+                    {change}%
+                  </span>
+                  <span className="text-muted">since week 1</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-semibold text-muted">
+                  <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true" />
+                  {METRICS[metric].label} · {formatMetricValue(lastPoint, metric)} now
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-bold tracking-tight text-ink sm:text-[17px]">Performance overview</h2>
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-emerald-700 dark:text-emerald-200">
+                      Live
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[13px] text-muted">
+                    Daily Instagram reach · last 7 days from Meta Graph API
+                  </p>
+                </div>
+                <Button size="sm" variant="secondary" onClick={() => navigate('/instagram')}>
+                  Open Instagram Manager
+                </Button>
+              </div>
+
+              {liveInsights?.available && liveInsights.daily.length > 0 ? (
+                <>
+                  <div className="mt-4 h-[270px] w-full sm:h-[290px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={liveInsights.daily} margin={{ top: 10, right: 6, left: -16, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="lumaAreaLive" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#10b981" stopOpacity={0.28} />
+                            <stop offset="70%" stopColor="#10b981" stopOpacity={0.05} />
+                            <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid vertical={false} stroke="rgba(128,128,155,0.18)" strokeDasharray="3 4" />
+                        <XAxis dataKey="day" tickLine={false} axisLine={false} dy={8} tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.55 }} />
+                        <YAxis tickLine={false} axisLine={false} width={46} tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.55 }} />
+                        <Tooltip />
+                        <Area type="monotone" dataKey="reach" stroke="#10b981" strokeWidth={2.6} fill="url(#lumaAreaLive)" activeDot={{ r: 5 }} dot={false} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs font-semibold text-muted">
+                    <span>Total reach: {liveInsights.reach.toLocaleString()}</span>
+                    <span>Engaged accounts: {liveInsights.accountsEngaged.toLocaleString()}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="mt-4 flex h-[270px] flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-surface2/30 px-4 text-center sm:h-[290px]">
+                  <TrendingUp className="h-6 w-6 text-muted" aria-hidden="true" />
+                  <p className="text-sm font-bold text-ink">No live Instagram insights yet</p>
+                  <p className="max-w-sm text-xs leading-relaxed text-muted">
+                    {liveInsights?.message ?? 'Reconnect Instagram on the Instagram Manager page to grant instagram_manage_insights and load real reach data.'}
+                  </p>
+                </div>
+              )}
+            </>
+          )}
         </section>
 
         <section className="card min-w-0 p-5 sm:p-6" aria-label="AI content suggestions">
@@ -364,44 +446,68 @@ export function Dashboard() {
                 </span>
                 <h2 className="text-base font-bold tracking-tight text-ink sm:text-[17px]">AI content suggestions</h2>
               </div>
-              <p className="mt-1.5 text-[13px] text-muted">Fresh angles picked for {activeBusiness.name}.</p>
+              <p className="mt-1.5 text-[13px] text-muted">
+                {isDemoData ? `Sample angles for ${activeBusiness.name}.` : `Generate tailored ideas for ${activeBusiness.name}.`}
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setSuggestionOffset((previous) => (previous + 3) % suggestions.length)}
-              className="icon-btn h-9 w-9 shrink-0 border border-line bg-surface"
-              aria-label="Show different suggestions"
-              title="Show different suggestions"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
+            {isDemoData && (
+              <button
+                type="button"
+                onClick={() => setSuggestionOffset((previous) => (previous + 3) % suggestions.length)}
+                className="icon-btn h-9 w-9 shrink-0 border border-line bg-surface"
+                aria-label="Show different suggestions"
+                title="Show different suggestions"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
-          <div className="mt-4 flex flex-col gap-2.5">
-            {shownSuggestions.map((suggestion) => (
-              <button
-                key={suggestion.id}
-                type="button"
-                onClick={() => navigate(suggestionLink(suggestion))}
-                className="group flex w-full flex-col gap-1.5 rounded-2xl border border-line bg-surface2/50 p-3.5 text-left transition hover:border-brand-200 hover:bg-brand-50/50 hover:shadow-soft dark:hover:border-brand-500/30 dark:hover:bg-white/[0.04]"
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-brand-700 shadow-[0_1px_2px_rgba(20,18,40,0.05)] dark:bg-white/[0.06] dark:text-brand-200">
-                    {suggestion.kind === 'reel' ? <Film className="h-3 w-3" aria-hidden="true" /> : <ImageIcon className="h-3 w-3" aria-hidden="true" />}
-                    {suggestion.tag}
+          {isDemoData ? (
+            <div className="mt-4 flex flex-col gap-2.5">
+              {shownSuggestions.map((suggestion) => (
+                <button
+                  key={suggestion.id}
+                  type="button"
+                  onClick={() => navigate(suggestionLink(suggestion))}
+                  className="group flex w-full flex-col gap-1.5 rounded-2xl border border-line bg-surface2/50 p-3.5 text-left transition hover:border-brand-200 hover:bg-brand-50/50 hover:shadow-soft dark:hover:border-brand-500/30 dark:hover:bg-white/[0.04]"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-brand-700 shadow-[0_1px_2px_rgba(20,18,40,0.05)] dark:bg-white/[0.06] dark:text-brand-200">
+                      {suggestion.kind === 'reel' ? <Film className="h-3 w-3" aria-hidden="true" /> : <ImageIcon className="h-3 w-3" aria-hidden="true" />}
+                      {suggestion.tag}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand-600" aria-hidden="true" />
                   </span>
-                  <ArrowUpRight className="h-4 w-4 text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand-600" aria-hidden="true" />
-                </span>
-                <span className="text-[13.5px] font-bold text-ink">{suggestion.title}</span>
-                <span className="text-xs leading-relaxed text-muted">{suggestion.description}</span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
-                  <Clock className="h-3 w-3" aria-hidden="true" />
-                  About {suggestion.minutes} min
-                  <span className="ml-auto text-brand-600 opacity-0 transition group-hover:opacity-100 dark:text-brand-300">Use idea →</span>
-                </span>
-              </button>
-            ))}
-          </div>
+                  <span className="text-[13.5px] font-bold text-ink">{suggestion.title}</span>
+                  <span className="text-xs leading-relaxed text-muted">{suggestion.description}</span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    About {suggestion.minutes} min
+                    <span className="ml-auto text-brand-600 opacity-0 transition group-hover:opacity-100 dark:text-brand-300">Use idea →</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-line bg-surface2/30 px-4 py-8 text-center">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-300">
+                <Lightbulb className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <p className="mt-3 text-sm font-bold text-ink">No static suggestions in Real mode</p>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted">
+                Use the AI Content Assistant to generate live post and Reel ideas tailored to {activeBusiness.name}.
+              </p>
+              <Button
+                size="sm"
+                className="mt-4"
+                onClick={() => navigate('/assistant?prompt=Give%20me%205%20fresh%20Instagram%20content%20ideas%20for%20my%20business')}
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                Ask AI Assistant
+              </Button>
+            </div>
+          )}
         </section>
       </div>
 

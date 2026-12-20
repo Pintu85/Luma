@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CalendarClock,
@@ -6,7 +6,6 @@ import {
   Eye,
   Film,
   FolderOpen,
-  Image as ImageIcon,
   LayoutGrid,
   List,
   MoreHorizontal,
@@ -33,7 +32,11 @@ import { PostCreative } from '@/components/creative/PostCreative';
 import { ReelCover } from '@/components/creative/ReelCover';
 import { ReelPlayer } from '@/components/creative/ReelPlayer';
 import { useClickOutside } from '@/hooks/useClickOutside';
-import { cn, formatDateShort, formatDateTime } from '@/lib/utils';
+import { renderPostDesignToJpeg } from '@/lib/renderPostImage';
+import { renderReelScene } from '@/lib/renderReelScene';
+import { cn, errorMessage, formatDateShort, formatDateTime } from '@/lib/utils';
+import { publishPostToInstagram, publishReelToInstagram } from '@/services/metaApi';
+import { exportReelMp4 } from '@/services/reelExportApi';
 import { useAppStore } from '@/store/useAppStore';
 import type { Business, ContentItem } from '@/types';
 
@@ -53,11 +56,11 @@ function thumbFor(item: ContentItem, business: Business) {
   if (item.type === 'post') {
     return (
       <div className="h-full w-full">
-        <PostCreative design={{ ...item.design, format: '1:1', overlayTitle: item.design.overlayTitle || item.headline }} business={business} />
+        <PostCreative design={{ ...item.design, format: '1:1', overlayTitle: item.design.overlayTitle || item.headline }} business={business} mini />
       </div>
     );
   }
-  return <ReelCover reel={item} />;
+  return <ReelCover reel={item} showBadges={false} />;
 }
 
 function MetaLine({ item, business }: { item: ContentItem; business: Business }) {
@@ -73,6 +76,7 @@ function MetaLine({ item, business }: { item: ContentItem; business: Business })
 
 interface ActionsProps {
   item: ContentItem;
+  isRealMode: boolean;
   onPublish: () => void;
   onDraft: () => void;
   onSchedule: () => void;
@@ -80,7 +84,7 @@ interface ActionsProps {
   onDelete: () => void;
 }
 
-function ItemActions({ item, onPublish, onDraft, onSchedule, onDuplicate, onDelete }: ActionsProps) {
+function ItemActions({ item, isRealMode, onPublish, onDraft, onSchedule, onDuplicate, onDelete }: ActionsProps) {
   const [open, setOpen] = useState(false);
   const ref = useClickOutside<HTMLDivElement>(() => setOpen(false));
   const run = (action: () => void) => {
@@ -100,15 +104,17 @@ function ItemActions({ item, onPublish, onDraft, onSchedule, onDuplicate, onDele
         <MoreHorizontal className="h-4 w-4" />
       </button>
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-52 rounded-2xl border border-line bg-surface p-1.5 shadow-lift" role="menu">
+        <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-lift" role="menu">
           {item.status !== 'published' && (
             <button type="button" role="menuitem" onClick={() => run(onPublish)} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[12.5px] font-semibold text-ink transition hover:bg-ink/[0.045]">
-              <Rocket className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />Mark as published
+              <Rocket className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              {isRealMode ? 'Publish to Instagram' : 'Mark as published'}
             </button>
           )}
           {item.status !== 'published' && (
             <button type="button" role="menuitem" onClick={() => run(onSchedule)} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[12.5px] font-semibold text-ink transition hover:bg-ink/[0.045]">
-              <CalendarClock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />{item.status === 'scheduled' ? 'Reschedule' : 'Schedule'}
+              <CalendarClock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              {item.status === 'scheduled' ? 'Reschedule' : 'Schedule'}
             </button>
           )}
           {item.status !== 'draft' && (
@@ -132,6 +138,7 @@ function ItemActions({ item, onPublish, onDraft, onSchedule, onDuplicate, onDele
 export function Library() {
   const navigate = useNavigate();
   const businesses = useAppStore((state) => state.businesses);
+  const activeBusinessId = useAppStore((state) => state.activeBusinessId);
   const posts = useAppStore((state) => state.posts);
   const reels = useAppStore((state) => state.reels);
   const deletePost = useAppStore((state) => state.deletePost);
@@ -140,30 +147,46 @@ export function Library() {
   const duplicateReel = useAppStore((state) => state.duplicateReel);
   const setPostStatus = useAppStore((state) => state.setPostStatus);
   const setReelStatus = useAppStore((state) => state.setReelStatus);
+  const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
   const toast = useAppStore((state) => state.toast);
 
+  const isRealMode = authMode === 'api' && dataMode === 'real';
+
   const [tab, setTab] = useState<TabId>('all');
+  const [businessFilter, setBusinessFilter] = useState<string>(activeBusinessId || 'all');
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [view, setView] = useState<ViewMode>('grid');
   const [preview, setPreview] = useState<ContentItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ContentItem | null>(null);
   const [scheduleTarget, setScheduleTarget] = useState<ContentItem | null>(null);
+  const [publishTarget, setPublishTarget] = useState<ContentItem | null>(null);
+  const [publishing, setPublishing] = useState(false);
+
+  // Follow top-bar active business switch automatically unless user explicitly chose "All businesses".
+  useEffect(() => {
+    if (businessFilter !== 'all' && activeBusinessId) {
+      setBusinessFilter(activeBusinessId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBusinessId]);
 
   const fallbackBusiness = businesses[0];
   if (!fallbackBusiness) {
-    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Reset the demo workspace in Settings.</div>;
+    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Create one in My Business.</div>;
   }
   const businessFor = (item: ContentItem): Business => businesses.find((business) => business.id === item.businessId) ?? fallbackBusiness;
 
   const allItems: ContentItem[] = [...posts, ...reels].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-  const categories = Array.from(new Set(allItems.map((item) => item.category))).sort();
+  const byBusiness = businessFilter === 'all' ? allItems : allItems.filter((item) => item.businessId === businessFilter);
+  const categories = Array.from(new Set(byBusiness.map((item) => item.category))).sort();
   const search = query.trim().toLowerCase();
 
-  const scoped = allItems.filter((item) => {
+  const scoped = byBusiness.filter((item) => {
     if (category !== 'all' && item.category !== category) return false;
     if (!search) return true;
-    return `${item.title} ${item.category} ${item.type === 'post' ? item.caption : item.caption} ${businessFor(item).name}`.toLowerCase().includes(search);
+    return `${item.title} ${item.category} ${item.caption} ${businessFor(item).name}`.toLowerCase().includes(search);
   });
 
   const matchesTab = (item: ContentItem, target: TabId) => {
@@ -184,19 +207,82 @@ export function Library() {
     published: scoped.filter((item) => matchesTab(item, 'published')).length,
   };
   const filtered = scoped.filter((item) => matchesTab(item, tab));
-  const hasFilters = tab !== 'all' || category !== 'all' || query.trim().length > 0;
+  const hasFilters = tab !== 'all' || category !== 'all' || query.trim().length > 0 || businessFilter !== (activeBusinessId || 'all');
   const clearFilters = () => {
     setTab('all');
     setCategory('all');
     setQuery('');
+    setBusinessFilter(activeBusinessId || 'all');
   };
 
   const editItem = (item: ContentItem) => navigate(item.type === 'post' ? `/post-creator?id=${item.id}` : `/reel-creator?id=${item.id}`);
 
-  const publishItem = (item: ContentItem) => {
-    const ok = item.type === 'post' ? setPostStatus(item.id, 'published') : setReelStatus(item.id, 'published');
-    if (ok) toast(`${item.type === 'post' ? 'Post' : 'Reel'} marked as published (simulation).`, 'success');
+  const confirmPublish = async () => {
+    if (!publishTarget) return;
+    const target = publishTarget;
+    if (isRealMode) {
+      setPublishing(true);
+      try {
+        const business = businessFor(target);
+        const fullCaption = target.hashtags.length > 0 ? `${target.caption}\n\n${target.hashtags.join(' ')}` : target.caption;
+        if (target.type === 'post') {
+          let imageToPublish: string;
+          try {
+            imageToPublish = await renderPostDesignToJpeg(target.design, business);
+          } catch {
+            if (target.design.uploadImage?.trim()) {
+              imageToPublish = target.design.uploadImage.trim();
+            } else {
+              throw new Error('Could not render post design to an image.');
+            }
+          }
+          await publishPostToInstagram(fullCaption, imageToPublish);
+          setPostStatus(target.id, 'published');
+          toast('Post published live to Instagram!', 'success');
+        } else {
+          if (target.scenes.length === 0) {
+            throw new Error('Add at least one scene before publishing this Reel.');
+          }
+          const imageMedia = target.media.filter((item) => item.kind === 'image' && item.src);
+          const renderedScenes = await Promise.all(
+            target.scenes.map(async (scene, index) => {
+              const rawImg = imageMedia.length > 0 ? imageMedia[index % imageMedia.length].src : null;
+              const rendered = await renderReelScene(scene, index, target.scenes.length, { coverGradient: target.coverGradient }, business, rawImg);
+              return {
+                label: scene.label || `Scene ${index + 1}`,
+                duration: scene.duration,
+                onScreenText: scene.onScreenText,
+                voiceover: scene.voiceover,
+                imageUrl: rendered.imageUrl,
+                overlayUrl: rendered.overlayUrl,
+                preRendered: rendered.preRendered,
+              };
+            }),
+          );
+          const exported = await exportReelMp4(renderedScenes, target.title.trim() || 'Luma Reel', target.duration);
+          const videoUrl = exported.url.startsWith('http')
+            ? exported.url
+            : `${import.meta.env.VITE_API_URL ?? 'http://localhost:5066'}${exported.url}`;
+          await publishReelToInstagram(fullCaption, videoUrl);
+          setReelStatus(target.id, 'published');
+          toast('Reel published live to Instagram!', 'success');
+        }
+        setPublishTarget(null);
+        setPreview(null);
+        navigate('/instagram');
+      } catch (error) {
+        toast(errorMessage(error) || 'Could not publish to Instagram.', 'error');
+      } finally {
+        setPublishing(false);
+      }
+      return;
+    }
+
+    const ok = target.type === 'post' ? setPostStatus(target.id, 'published') : setReelStatus(target.id, 'published');
+    if (ok) toast(`${target.type === 'post' ? 'Post' : 'Reel'} marked as published (simulation).`, 'success');
+    setPublishTarget(null);
   };
+
   const draftItem = (item: ContentItem) => {
     const ok = item.type === 'post' ? setPostStatus(item.id, 'draft') : setReelStatus(item.id, 'draft');
     if (ok) toast(`${item.type === 'post' ? 'Post' : 'Reel'} moved to drafts.`, 'success');
@@ -232,7 +318,7 @@ export function Library() {
         eyebrow="Content studio"
         icon={FolderOpen}
         title="Content Library"
-        description="Every draft, scheduled post and published piece in one place. Search, preview and keep your content moving."
+        description="Every draft, scheduled post and published piece in one place. Search, preview, publish and keep your content moving."
         actions={
           <>
             <Button variant="secondary" onClick={() => navigate('/reel-creator')}><Film className="h-4 w-4" aria-hidden="true" />New Reel</Button>
@@ -283,7 +369,11 @@ export function Library() {
               </button>
             )}
           </div>
-          <Select value={category} onChange={(event) => setCategory(event.target.value)} wrapperClassName="sm:w-48" className="h-10 py-0" aria-label="Filter by category">
+          <Select value={businessFilter} onChange={(event) => { setBusinessFilter(event.target.value); setCategory('all'); }} wrapperClassName="sm:w-48" className="h-10 py-0" aria-label="Filter by business">
+            <option value="all">All businesses</option>
+            {businesses.map((biz) => <option key={biz.id} value={biz.id}>{biz.name}</option>)}
+          </Select>
+          <Select value={category} onChange={(event) => setCategory(event.target.value)} wrapperClassName="sm:w-44" className="h-10 py-0" aria-label="Filter by category">
             <option value="all">All categories</option>
             {categories.map((item) => <option key={item} value={item}>{item}</option>)}
           </Select>
@@ -313,10 +403,10 @@ export function Library() {
           <div className="card">
             <EmptyState
               icon={FolderOpen}
-              title={allItems.length === 0 ? 'Your library is empty' : 'No content matches these filters'}
-              description={allItems.length === 0 ? 'Create your first post or Reel with AI. Drafts, scheduled items and published content will collect here.' : 'Try another tab or category, or clear the search to see all of your content.'}
+              title={byBusiness.length === 0 ? 'No content for this business yet' : 'No content matches these filters'}
+              description={byBusiness.length === 0 ? 'Create your first post or Reel with AI. Drafts, scheduled items and published content will collect here.' : 'Try another tab, business or category, or clear the search to see your content.'}
               action={
-                allItems.length === 0 ? (
+                byBusiness.length === 0 ? (
                   <>
                     <Button onClick={() => navigate('/post-creator')}><Sparkles className="h-4 w-4" aria-hidden="true" />Create a post</Button>
                     <Button variant="secondary" onClick={() => navigate('/reel-creator')}><Film className="h-4 w-4" aria-hidden="true" />Create a Reel</Button>
@@ -340,8 +430,15 @@ export function Library() {
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-ink shadow-lift"><Eye className="h-3.5 w-3.5" aria-hidden="true" />Preview</span>
                       </span>
                     </button>
-                    <div className="pointer-events-none absolute left-2.5 top-2.5"><TypeBadge kind={item.type} className="bg-black/50 text-white backdrop-blur-sm" /></div>
-                    <div className="pointer-events-none absolute right-2.5 top-2.5 rounded-full bg-surface/95 p-0.5 shadow-soft backdrop-blur-sm"><StatusBadge status={item.status} /></div>
+                    <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 flex items-center gap-1.5">
+                      <TypeBadge kind={item.type} className="bg-black/55 text-white backdrop-blur-sm" />
+                      {item.type === 'reel' && (
+                        <span className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">{item.duration}s</span>
+                      )}
+                    </div>
+                    <div className="pointer-events-none absolute right-2.5 top-2.5 z-20 rounded-full bg-surface/95 p-0.5 shadow-soft backdrop-blur-sm">
+                      <StatusBadge status={item.status} />
+                    </div>
                   </div>
 
                   <div className="flex flex-1 flex-col p-3.5">
@@ -355,10 +452,22 @@ export function Library() {
                       <span className="min-w-0 truncate text-[11px] font-medium text-muted">
                         {item.status === 'scheduled' && item.scheduledAt ? `Goes live ${formatDateShort(item.scheduledAt)}` : formatDateShort(item.updatedAt)}
                       </span>
-                      <div className="flex shrink-0 items-center gap-0.5">
+                      <div className="flex shrink-0 items-center gap-1">
+                        {item.status !== 'published' && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="!h-7 !px-2.5 !text-[11px]"
+                            onClick={() => setPublishTarget(item)}
+                            title={isRealMode ? 'Publish to Instagram' : 'Mark as published'}
+                          >
+                            <Rocket className="h-3 w-3" aria-hidden="true" />
+                            Publish
+                          </Button>
+                        )}
                         <button type="button" onClick={() => setPreview(item)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25" aria-label={`Preview ${item.title}`} title="Preview"><Eye className="h-4 w-4" /></button>
                         <button type="button" onClick={() => editItem(item)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25" aria-label={`Edit ${item.title}`} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>
-                        <ItemActions item={item} onPublish={() => publishItem(item)} onDraft={() => draftItem(item)} onSchedule={() => setScheduleTarget(item)} onDuplicate={() => duplicateItem(item)} onDelete={() => setDeleteTarget(item)} />
+                        <ItemActions item={item} isRealMode={isRealMode} onPublish={() => setPublishTarget(item)} onDraft={() => draftItem(item)} onSchedule={() => setScheduleTarget(item)} onDuplicate={() => duplicateItem(item)} onDelete={() => setDeleteTarget(item)} />
                       </div>
                     </div>
                   </div>
@@ -399,10 +508,16 @@ export function Library() {
                     {item.status === 'scheduled' && item.scheduledAt ? formatDateShort(item.scheduledAt) : formatDateShort(item.updatedAt)}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-0.5">
+                  <div className="flex shrink-0 items-center gap-1">
+                    {item.status !== 'published' && (
+                      <Button size="sm" variant="secondary" className="!h-8 !px-2.5 !text-xs" onClick={() => setPublishTarget(item)}>
+                        <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                        Publish
+                      </Button>
+                    )}
                     <button type="button" onClick={() => setPreview(item)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-ink/[0.06] hover:text-ink" aria-label={`Preview ${item.title}`} title="Preview"><Eye className="h-4 w-4" /></button>
                     <button type="button" onClick={() => editItem(item)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-ink/[0.06] hover:text-ink" aria-label={`Edit ${item.title}`} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>
-                    <ItemActions item={item} onPublish={() => publishItem(item)} onDraft={() => draftItem(item)} onSchedule={() => setScheduleTarget(item)} onDuplicate={() => duplicateItem(item)} onDelete={() => setDeleteTarget(item)} />
+                    <ItemActions item={item} isRealMode={isRealMode} onPublish={() => setPublishTarget(item)} onDraft={() => draftItem(item)} onSchedule={() => setScheduleTarget(item)} onDuplicate={() => duplicateItem(item)} onDelete={() => setDeleteTarget(item)} />
                   </div>
                 </div>
               );
@@ -421,6 +536,12 @@ export function Library() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setPreview(null)}>Close</Button>
+            {preview && preview.status !== 'published' && (
+              <Button variant="secondary" onClick={() => setPublishTarget(preview)}>
+                <Rocket className="h-4 w-4" aria-hidden="true" />
+                {isRealMode ? 'Publish to Instagram' : 'Mark as published'}
+              </Button>
+            )}
             {preview && (
               <Button onClick={() => { const target = preview; setPreview(null); editItem(target); }}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />Edit {preview.type === 'post' ? 'post' : 'Reel'}
@@ -455,9 +576,34 @@ export function Library() {
         onClose={() => setScheduleTarget(null)}
         onConfirm={confirmSchedule}
         title={scheduleTarget?.status === 'scheduled' ? 'Reschedule content' : 'Schedule content'}
-        description="Pick when this should go live. The schedule is saved in this browser and does not publish to Instagram."
+        description={
+          isRealMode
+            ? 'Pick when this should go live. The schedule is saved to your account.'
+            : 'Pick when this should go live. The schedule is saved in this browser and does not publish to Instagram.'
+        }
         initialDate={scheduleTarget?.scheduledAt ?? null}
         confirmLabel={scheduleTarget?.status === 'scheduled' ? 'Update schedule' : 'Schedule'}
+      />
+
+      <ConfirmDialog
+        open={Boolean(publishTarget)}
+        onClose={() => !publishing && setPublishTarget(null)}
+        onConfirm={() => void confirmPublish()}
+        loading={publishing}
+        tone="primary"
+        title={
+          isRealMode
+            ? `Publish this ${publishTarget?.type === 'reel' ? 'Reel' : 'post'} to Instagram?`
+            : `Mark this ${publishTarget?.type === 'reel' ? 'Reel' : 'post'} as published?`
+        }
+        description={
+          isRealMode
+            ? publishTarget?.type === 'reel'
+              ? `"${publishTarget.title}" will be exported as a 1080×1920 MP4, uploaded to Cloudflare R2, and published live to Instagram Reels.`
+              : `"${publishTarget?.title}" will be rendered, uploaded to Cloudflare R2, and published live to your connected Instagram Business account.`
+            : `"${publishTarget?.title}" will be marked as published (simulation only). Nothing is sent to Instagram.`
+        }
+        confirmLabel={publishing ? 'Publishing…' : isRealMode ? 'Publish live' : 'Mark as published'}
       />
 
       <ConfirmDialog
@@ -465,7 +611,11 @@ export function Library() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
         title={`Delete this ${deleteTarget?.type === 'reel' ? 'Reel' : 'post'}?`}
-        description={deleteTarget ? `"${deleteTarget.title}" and its design will be removed from this browser.` : ''}
+        description={
+          deleteTarget
+            ? `"${deleteTarget.title}" will be removed from ${isRealMode ? 'your account' : 'this browser'}.`
+            : ''
+        }
         confirmLabel="Delete"
       />
     </div>

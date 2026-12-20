@@ -41,7 +41,8 @@ function tokenOrThrow(): string {
 }
 
 function isApiAi(): boolean {
-  return useAppStore.getState().authMode === 'api';
+  const state = useAppStore.getState();
+  return state.authMode === 'api' && state.dataMode === 'real';
 }
 
 export const ai: AIProvider = {

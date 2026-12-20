@@ -462,7 +462,7 @@ export function CalendarPage() {
   };
 
   if (!activeBusiness) {
-    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Reset the demo workspace in Settings.</div>;
+    return <div className="card p-8 text-center text-sm text-muted">No business profile found. Create one in My Business.</div>;
   }
 
   return (

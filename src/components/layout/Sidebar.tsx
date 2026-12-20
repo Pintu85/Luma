@@ -15,6 +15,9 @@ export interface SidebarProps {
 export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) {
   const toggleSidebar = useAppStore((state) => state.toggleSidebar);
   const credits = useAppStore((state) => state.settings.ai.credits);
+  const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
+  const isLive = authMode === 'api' && dataMode === 'real';
   const totalCredits = 50;
   const percent = Math.max(0, Math.min(100, Math.round((credits / totalCredits) * 100)));
 
@@ -115,7 +118,14 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   AI credits
                 </span>
-                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold">Demo</span>
+                <span
+                  className={cn(
+                    'rounded-full px-2 py-0.5 text-[10px] font-bold',
+                    isLive ? 'bg-emerald-400/20 text-emerald-100' : 'bg-white/15 text-white',
+                  )}
+                >
+                  {isLive ? 'Live' : 'Demo'}
+                </span>
               </div>
               <div className="mt-2.5 flex items-baseline gap-1.5">
                 <span className="text-2xl font-extrabold leading-none tracking-tight">{credits}</span>

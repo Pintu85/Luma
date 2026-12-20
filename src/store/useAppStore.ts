@@ -13,7 +13,6 @@ import type {
 } from '@/types';
 import settingsSeed from '@/data/settings.json';
 import notificationsSeed from '@/data/notifications.json';
-import businessesSeed from '@/data/businesses.json';
 import { DEMO_CREDENTIALS } from '@/lib/constants';
 import { addDays, errorMessage, uid } from '@/lib/utils';
 import * as storage from '@/services/storageService';
@@ -35,11 +34,13 @@ const initialBusinesses = businessService.listBusinesses();
 const initialActiveBusiness = businessService.getActiveBusinessId();
 const initialPosts = postService.listPosts();
 const initialReels = reelService.listReels();
-const initialNotifications = storage.readSeed<AppNotification[]>(
-  STORAGE_KEYS.notifications,
-  notificationsSeed as unknown as AppNotification[],
-);
 const initialApiSession = authService.readApiSession();
+const storedDataMode = storage.readStorage<'real' | 'demo' | null>(STORAGE_KEYS.dataMode, null);
+const initialDataMode: 'real' | 'demo' = initialApiSession ? (storedDataMode ?? 'real') : 'demo';
+const initialNotifications: AppNotification[] =
+  initialDataMode === 'demo'
+    ? storage.readSeed<AppNotification[]>(STORAGE_KEYS.notifications, notificationsSeed as unknown as AppNotification[])
+    : [];
 
 export interface LoginResult {
   ok: boolean;
@@ -49,10 +50,15 @@ export interface LoginResult {
 /** 'api' = signed in with the real backend. 'demo' = local browser demo, no server. */
 export type AuthMode = 'api' | 'demo';
 
+/** 'real' = live API & Meta data. 'demo' = sample JSON preview data. */
+export type DataMode = 'real' | 'demo';
+
 interface AppStore {
   // Session
   authed: boolean;
   authMode: AuthMode;
+  dataMode: DataMode;
+  setDataMode: (mode: DataMode) => void;
   login: (email: string, password: string, remember: boolean) => Promise<LoginResult>;
   loginDemo: () => Promise<void>;
   logout: () => void;
@@ -138,7 +144,7 @@ export const useAppStore = create<AppStore>((set, get) => {
   };
 
   const pushContent = (item: ContentPost | Reel): void => {
-    if (get().authMode !== 'api') return;
+    if (get().authMode !== 'api' || get().dataMode !== 'real') return;
     const session = authService.readApiSession();
     if (!session) return;
     void contentApi.upsertContent(session.token, item).catch((error) => {
@@ -147,7 +153,7 @@ export const useAppStore = create<AppStore>((set, get) => {
   };
 
   const removeContent = (type: 'post' | 'reel', id: string): void => {
-    if (get().authMode !== 'api') return;
+    if (get().authMode !== 'api' || get().dataMode !== 'real') return;
     const session = authService.readApiSession();
     if (!session) return;
     void contentApi.deleteContent(session.token, type, id).catch((error) => {
@@ -161,9 +167,9 @@ export const useAppStore = create<AppStore>((set, get) => {
     const businesses = await businessApi.fetchBusinesses(session.token);
     const content = await loadApiContent(session.token, businesses);
     cacheContent(content.posts, content.reels);
-    const stored = businessService.getActiveBusinessId();
+    const stored = storage.readStorage<string | null>(STORAGE_KEYS.activeBusiness, null);
     const activeBusinessId = businesses.some((business) => business.id === stored)
-      ? stored
+      ? stored!
       : businesses[0]?.id ?? '';
     const settings = get().settings;
     const nextSettings = {
@@ -175,26 +181,60 @@ export const useAppStore = create<AppStore>((set, get) => {
     } catch {
       // Settings still update in memory.
     }
+    const preferredMode = storage.readStorage<DataMode | null>(STORAGE_KEYS.dataMode, null) ?? 'real';
+    const nextNotifications: AppNotification[] =
+      preferredMode === 'demo'
+        ? storage.hydrateRelativeDates(notificationsSeed as unknown as AppNotification[])
+        : [];
     set({
       authed: true,
       authMode: 'api',
+      dataMode: preferredMode,
       businesses,
       activeBusinessId,
       settings: nextSettings,
       posts: content.posts,
       reels: content.reels,
+      notifications: nextNotifications,
     });
     void get().loadAiStatus();
   };
 
   const enterLocalDemo = (remember: boolean): void => {
     storage.createStoredSession(remember);
-    set({ authed: true, authMode: 'demo' });
+    set({
+      authed: true,
+      authMode: 'demo',
+      dataMode: 'demo',
+      notifications: storage.hydrateRelativeDates(notificationsSeed as unknown as AppNotification[]),
+    });
   };
 
   return {
   authed: Boolean(initialApiSession) || storage.hasStoredSession(),
   authMode: initialApiSession ? 'api' : 'demo',
+  dataMode: initialDataMode,
+
+  setDataMode: (mode) => {
+    if (mode === 'real' && get().authMode !== 'api') {
+      get().toast('Sign in with the Luma API server to use real data.', 'info');
+      return;
+    }
+    try {
+      storage.writeStorage(STORAGE_KEYS.dataMode, mode);
+    } catch {
+      // ignore storage errors
+    }
+    const nextNotifications: AppNotification[] =
+      mode === 'demo'
+        ? storage.hydrateRelativeDates(notificationsSeed as unknown as AppNotification[])
+        : [];
+    set({ dataMode: mode, notifications: nextNotifications });
+    get().toast(
+      mode === 'real' ? 'Switched to real data.' : 'Switched to demo sample data.',
+      'info',
+    );
+  },
 
   login: async (email, password, remember) => {
     const cleanEmail = email.trim().toLowerCase();
@@ -238,7 +278,7 @@ export const useAppStore = create<AppStore>((set, get) => {
   logout: () => {
     authService.clearApiSession();
     storage.clearStoredSession();
-    set({ authed: false, authMode: 'demo', aiStatus: null });
+    set({ authed: false, authMode: 'demo', dataMode: 'demo', aiStatus: null });
   },
 
   syncFromApi: async () => {
@@ -315,8 +355,10 @@ export const useAppStore = create<AppStore>((set, get) => {
 
   setActiveBusiness: (id) => {
     try {
-      const activeId = businessService.setActiveBusinessId(id);
-      set({ activeBusinessId: activeId });
+      const businesses = get().businesses;
+      if (!businesses.some((business) => business.id === id)) return;
+      storage.writeStorage(STORAGE_KEYS.activeBusiness, id);
+      set({ activeBusinessId: id });
     } catch (error) {
       get().toast(errorMessage(error), 'error');
     }
@@ -325,7 +367,7 @@ export const useAppStore = create<AppStore>((set, get) => {
   updateBusiness: async (id, patch) => {
     try {
       const session = authService.readApiSession();
-      if (get().authMode === 'api' && session) {
+      if (get().authMode === 'api' && get().dataMode === 'real' && session) {
         const existing = get().businesses.find((business) => business.id === id);
         if (!existing) return false;
         const updated = await businessApi.updateBusinessOnApi(session.token, { ...existing, ...patch, id: existing.id });
@@ -344,10 +386,10 @@ export const useAppStore = create<AppStore>((set, get) => {
   addBusiness: async (input) => {
     try {
       const session = authService.readApiSession();
-      if (get().authMode === 'api' && session) {
+      if (get().authMode === 'api' && get().dataMode === 'real' && session) {
         const business = await businessApi.createBusinessOnApi(session.token, input);
-        const activeBusinessId = businessService.setActiveBusinessId(business.id);
-        set({ businesses: [...get().businesses, business], activeBusinessId });
+        storage.writeStorage(STORAGE_KEYS.activeBusiness, business.id);
+        set({ businesses: [...get().businesses, business], activeBusinessId: business.id });
         return business;
       }
       const { business, businesses } = businessService.createBusiness(input);
@@ -496,13 +538,13 @@ export const useAppStore = create<AppStore>((set, get) => {
 
   markNotificationRead: (id) => {
     const notifications = get().notifications.map((item) => (item.id === id ? { ...item, read: true } : item));
-    persistNotifications(notifications);
+    if (get().dataMode === 'demo') persistNotifications(notifications);
     set({ notifications });
   },
 
   markAllNotificationsRead: () => {
     const notifications = get().notifications.map((item) => ({ ...item, read: true }));
-    persistNotifications(notifications);
+    if (get().dataMode === 'demo') persistNotifications(notifications);
     set({ notifications });
   },
 
@@ -521,8 +563,8 @@ export const useAppStore = create<AppStore>((set, get) => {
   spendCredit: () => {
     const current = get().settings;
     if (current.ai.credits <= 0) return false;
-    // In API mode the server ledger takes the credit after a successful generation.
-    if (get().authMode === 'api') return true;
+    // In real API mode the server ledger takes the credit after a successful generation.
+    if (get().authMode === 'api' && get().dataMode === 'real') return true;
     return get().updateSettings({ ai: { ...current.ai, credits: current.ai.credits - 1 } });
   },
 

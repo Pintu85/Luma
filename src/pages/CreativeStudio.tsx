@@ -3,6 +3,7 @@ import { Download, Image as ImageIcon, Loader2, Palette, Sparkles } from 'lucide
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
+import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { useAppStore } from '@/store/useAppStore';
 import { readApiSession } from '@/services/authService';
 import { fetchProducts } from '@/services/productApi';
@@ -66,6 +67,7 @@ export function CreativeStudio() {
   const [imageUrl, setImageUrl] = useState('');
   const [rendering, setRendering] = useState(false);
   const [error, setError] = useState('');
+  const [stockOpen, setStockOpen] = useState(false);
 
   const apiMode = authMode === 'api';
   const activeProducts = products.filter((item) => item.businessId === business?.id);
@@ -270,6 +272,10 @@ export function CreativeStudio() {
               onChange={(event) => handleImageUpload(event.target.files?.[0])}
               className="input py-2"
             />
+            <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={() => setStockOpen(true)}>
+              <ImageIcon className="h-4 w-4" aria-hidden="true" />
+              Search stock photos
+            </Button>
           </div>
 
           <div>
@@ -345,6 +351,13 @@ export function CreativeStudio() {
           <canvas ref={canvasRef} className="max-h-[70vh] w-full max-w-full rounded-2xl border border-line bg-surface2" />
         </section>
       </div>
+
+      <StockPhotoPicker
+        open={stockOpen}
+        onClose={() => setStockOpen(false)}
+        initialQuery={business?.category || 'product studio'}
+        onSelect={(item) => setImageUrl(item.url)}
+      />
     </div>
   );
 }

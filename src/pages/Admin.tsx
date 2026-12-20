@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Shield, Users, Package, Building2, Sparkles, AlertCircle, Plug } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Shield, Users, Package, Building2, Sparkles, AlertCircle, Plug, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useAppStore } from '@/store/useAppStore';
 import { fetchAdminOverview, fetchAdminUsers, fetchAdminUsage, fetchAdminIntegrations } from '@/services/adminApi';
@@ -15,32 +16,29 @@ export function Admin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const loadAdmin = useCallback(async () => {
     if (!apiMode) {
       setError('Admin dashboard needs the Luma API. Sign in with the server.');
       return;
     }
-    let cancelled = false;
     setLoading(true);
-    Promise.all([fetchAdminOverview(), fetchAdminUsers(), fetchAdminUsage(50), fetchAdminIntegrations()])
-      .then(([o, u, g, i]) => {
-        if (cancelled) return;
-        setOverview(o);
-        setUsers(u);
-        setUsage(g);
-        setIntegrations(i);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Could not load admin data.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    setError('');
+    try {
+      const [o, u, g, i] = await Promise.all([fetchAdminOverview(), fetchAdminUsers(), fetchAdminUsage(50), fetchAdminIntegrations()]);
+      setOverview(o);
+      setUsers(u);
+      setUsage(g);
+      setIntegrations(i);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load admin data.');
+    } finally {
+      setLoading(false);
+    }
   }, [apiMode]);
+
+  useEffect(() => {
+    void loadAdmin();
+  }, [loadAdmin]);
 
   const cards = overview
     ? [
@@ -54,7 +52,18 @@ export function Admin() {
 
   return (
     <div>
-      <PageHeader eyebrow="Admin" icon={Shield} title="Admin dashboard" description="Server-wide overview. Admin role required." />
+      <PageHeader
+        eyebrow="Admin"
+        icon={Shield}
+        title="Admin dashboard"
+        description="Server-wide overview. Admin role required."
+        actions={
+          <Button variant="secondary" size="sm" onClick={() => void loadAdmin()} loading={loading} disabled={!apiMode}>
+            {!loading && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+            Refresh
+          </Button>
+        }
+      />
 
       {error && (
         <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">

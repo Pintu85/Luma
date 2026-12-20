@@ -72,6 +72,9 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
   const markNotificationRead = useAppStore((state) => state.markNotificationRead);
   const markAllNotificationsRead = useAppStore((state) => state.markAllNotificationsRead);
   const profile = useAppStore((state) => state.settings.profile);
+  const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
+  const setDataMode = useAppStore((state) => state.setDataMode);
   const logout = useAppStore((state) => state.logout);
   const toast = useAppStore((state) => state.toast);
 
@@ -310,6 +313,21 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
 
           <div ref={popoverRef} className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
             {/* Business selector */}
+            {dataMode === 'demo' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (authMode === 'api') setDataMode('real');
+                  else navigate('/settings');
+                }}
+                title={authMode === 'api' ? 'Click to switch back to real data' : 'Viewing sample demo data'}
+                className="hidden h-8 items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-50 px-2.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25 sm:inline-flex"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                Demo data
+              </button>
+            )}
+
             {activeBusiness && (
               <div className="relative">
                 <button
@@ -526,7 +544,7 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-ink transition hover:bg-ink/[0.045]"
                   >
                     <HelpCircle className="h-4 w-4 text-muted" />
-                    Help & demo guide
+                    Help &amp; guide
                   </button>
                   <div className="my-1 h-px bg-line" />
                   <button
@@ -548,8 +566,12 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
       <Modal
         open={helpOpen}
         onClose={closeHelp}
-        title="Help & demo guide"
-        description="A quick tour of Luma. Everything here runs locally in your browser with sample data."
+        title={dataMode === 'demo' ? 'Help & demo guide' : 'Help & guide'}
+        description={
+          dataMode === 'demo'
+            ? 'A quick tour of Luma. You are currently viewing sample demo data.'
+            : 'A quick tour of Luma. Use Settings → Appearance to switch between Real data and Demo data anytime.'
+        }
         size="lg"
         footer={<Button onClick={closeHelp}>Got it</Button>}
       >
@@ -602,12 +624,12 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
             <div className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line">
               <details className="group px-4 py-3 open:bg-surface2/50">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-semibold text-ink">
-                  What is simulated in this demo?
+                  Real data vs. Demo data
                   <ChevronDown className="h-4 w-4 shrink-0 text-muted transition group-open:rotate-180" />
                 </summary>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
-                  AI copy, scripts and images are generated locally from templates. Publishing and Instagram insights are simulated. No
-                  Instagram account is connected and nothing is posted online.
+                  In <strong>Real data</strong> mode, businesses, products, content, credits, and Meta/Instagram profile data come from the Luma API.
+                  In <strong>Demo data</strong> mode, built-in sample JSON files and local template AI are used without touching your database or credits.
                 </p>
               </details>
               <details className="group px-4 py-3 open:bg-surface2/50">
@@ -616,8 +638,8 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
                   <ChevronDown className="h-4 w-4 shrink-0 text-muted transition group-open:rotate-180" />
                 </summary>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
-                  Posts, reels, businesses, settings and chat history are saved in your browser with localStorage. Refreshing the page keeps
-                  everything. Go to Settings → Profile to reset the demo workspace.
+                  When signed in with Real data, businesses, products, and content are saved to SQL Server via the Luma API, with a local browser cache for speed.
+                  Demo data stays in your browser only.
                 </p>
               </details>
               <details className="group px-4 py-3 open:bg-surface2/50">

@@ -8,6 +8,7 @@ import { getPaymentStatus } from '@/services/paymentApi';
 
 export function Billing() {
   const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
   const apiMode = authMode === 'api';
   const toast = useAppStore((state) => state.toast);
   const [emailStatus, setEmailStatus] = useState<{ configured: boolean } | null>(null);
@@ -42,6 +43,10 @@ export function Billing() {
   }, [apiMode]);
 
   const handleTestEmail = async () => {
+    if (dataMode === 'demo') {
+      toast('Switch to Real data before sending test emails.', 'info');
+      return;
+    }
     setSending(true);
     try {
       const result = await sendTestEmail();
@@ -78,7 +83,7 @@ export function Billing() {
             Add RESEND_API_KEY and RESEND_FROM_EMAIL to enable transactional email.
           </p>
           <div className="mt-4">
-            <Button onClick={handleTestEmail} disabled={!emailStatus?.configured || sending}>
+            <Button onClick={handleTestEmail} disabled={!emailStatus?.configured} loading={sending}>
               {sending ? 'Sending…' : 'Send test email'}
             </Button>
           </div>

@@ -99,6 +99,7 @@ export function Business() {
   const [form, setForm] = useState<BusinessForm>(() => (activeBusiness ? formFromBusiness(activeBusiness) : EMPTY_FORM));
   const [errors, setErrors] = useState<FormErrors>({});
   const [logoBusy, setLogoBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Load the active business when the workspace or saved data changes.
@@ -201,16 +202,21 @@ export function Business() {
       targetAudience: form.targetAudience.trim(),
       location: form.location.trim(),
     };
-    if (mode === 'create') {
-      const created = await addBusiness(payload);
-      if (created) {
-        setMode('edit');
-        toast(`${created.name} added and set as your active business.`, 'success');
+    setSaving(true);
+    try {
+      if (mode === 'create') {
+        const created = await addBusiness(payload);
+        if (created) {
+          setMode('edit');
+          toast(`${created.name} added and set as your active business.`, 'success');
+        }
+        return;
       }
-      return;
-    }
-    if (await updateBusiness(activeBusiness.id, payload)) {
-      toast('Business profile saved. AI results will use these details.', 'success');
+      if (await updateBusiness(activeBusiness.id, payload)) {
+        toast('Business profile saved. AI results will use these details.', 'success');
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -236,13 +242,13 @@ export function Business() {
         actions={
           mode === 'create' ? (
             <>
-              {activeBusiness && <Button variant="secondary" onClick={cancelCreate}><X className="h-4 w-4" aria-hidden="true" />Cancel</Button>}
-              <Button onClick={handleSave}><Check className="h-4 w-4" aria-hidden="true" />Create business</Button>
+              {activeBusiness && <Button variant="secondary" onClick={cancelCreate} disabled={saving}><X className="h-4 w-4" aria-hidden="true" />Cancel</Button>}
+              <Button onClick={() => void handleSave()} loading={saving}>{!saving && <Check className="h-4 w-4" aria-hidden="true" />}{saving ? 'Creating…' : 'Create business'}</Button>
             </>
           ) : (
             <>
-              <Button variant="secondary" onClick={startCreate}><Plus className="h-4 w-4" aria-hidden="true" />Add business</Button>
-              <Button onClick={handleSave} disabled={!dirty}><Save className="h-4 w-4" aria-hidden="true" />{dirty ? 'Save changes' : 'Saved'}</Button>
+              <Button variant="secondary" onClick={startCreate} disabled={saving}><Plus className="h-4 w-4" aria-hidden="true" />Add business</Button>
+              <Button onClick={() => void handleSave()} loading={saving} disabled={!dirty}>{!saving && <Save className="h-4 w-4" aria-hidden="true" />}{saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</Button>
             </>
           )
         }

@@ -87,6 +87,9 @@ export function Settings() {
   const toast = useAppStore((state) => state.toast);
   const resetWorkspace = useAppStore((state) => state.resetWorkspace);
   const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
+  const setDataMode = useAppStore((state) => state.setDataMode);
+  const apiMode = authMode === 'api';
 
   const requestedTab = searchParams.get('tab');
   const activeTab: TabId = isTabId(requestedTab) ? requestedTab : 'profile';
@@ -158,7 +161,7 @@ export function Settings() {
         eyebrow="Workspace"
         icon={Sparkles}
         title="Settings"
-        description="Manage your profile, brand defaults, AI preferences and how the demo workspace looks."
+        description="Manage your profile, brand defaults, AI preferences, data source and theme."
       />
 
       <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -541,6 +544,44 @@ export function Settings() {
                 </div>
               </div>
 
+              <div className="card p-5 sm:p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-[15px] font-bold text-ink">Data source</h2>
+                    <p className="mt-1 text-xs text-muted">
+                      Switch between your live API &amp; Instagram data and the built-in sample demo data. Demo files are kept safe and never overwrite your database.
+                    </p>
+                  </div>
+                  <div className="inline-flex w-fit shrink-0 rounded-xl border border-line bg-surface2 p-1" role="tablist" aria-label="Data source">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={dataMode === 'real'}
+                      disabled={!apiMode}
+                      onClick={() => setDataMode('real')}
+                      className={cn(
+                        'rounded-lg px-3.5 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50',
+                        dataMode === 'real' ? 'bg-surface text-emerald-700 shadow-soft dark:text-emerald-300' : 'text-muted hover:text-ink',
+                      )}
+                    >
+                      Real data
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={dataMode === 'demo'}
+                      onClick={() => setDataMode('demo')}
+                      className={cn(
+                        'rounded-lg px-3.5 py-1.5 text-xs font-bold transition',
+                        dataMode === 'demo' ? 'bg-surface text-amber-700 shadow-soft dark:text-amber-300' : 'text-muted hover:text-ink',
+                      )}
+                    >
+                      Demo data
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="card border-rose-200/70 p-5 sm:p-6 dark:border-rose-500/25">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex gap-3.5">
@@ -548,9 +589,9 @@ export function Settings() {
                       <ShieldAlert className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div>
-                      <h2 className="text-[15px] font-bold text-ink">Reset demo workspace</h2>
+                      <h2 className="text-[15px] font-bold text-ink">Clear local browser cache</h2>
                       <p className="mt-1 max-w-lg text-xs leading-relaxed text-muted">
-                        Restores the sample businesses, posts, Reels, calendar, settings and AI credits. Your login session stays active. This cannot be undone.
+                        Clears locally cached businesses, posts, Reels, settings and demo state in this browser. Your SQL Server database and Meta connection are not deleted.
                       </p>
                     </div>
                   </div>
@@ -571,8 +612,8 @@ export function Settings() {
           if (!resetting) setResetOpen(false);
         }}
         onConfirm={confirmReset}
-        title="Reset the demo workspace?"
-        description="All businesses, content, calendar changes, settings and AI credits go back to the sample data. Anything you created in this browser will be removed."
+        title="Clear local browser cache?"
+        description="Locally cached items, settings and demo state in this browser will be removed. Server data and your Meta connection stay safe."
         confirmLabel="Reset everything"
         cancelLabel="Keep my data"
         loading={resetting}

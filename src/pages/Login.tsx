@@ -37,6 +37,7 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState('');
 
@@ -72,9 +73,12 @@ export function Login() {
   };
 
   const handleDemo = async () => {
-    setLoading(true);
-    await loginDemo();
-    setLoading(false);
+    setDemoLoading(true);
+    try {
+      await loginDemo();
+    } finally {
+      setDemoLoading(false);
+    }
   };
 
   return (
@@ -293,7 +297,7 @@ export function Login() {
                 </span>
               </div>
 
-              <Button type="submit" size="lg" className="w-full" loading={loading}>
+              <Button type="submit" size="lg" className="w-full" loading={loading} disabled={demoLoading}>
                 {loading ? 'Signing in…' : 'Sign in to workspace'}
                 {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
               </Button>
@@ -305,9 +309,9 @@ export function Login() {
               <span className="h-px flex-1 bg-line" />
             </div>
 
-            <Button variant="secondary" size="lg" className="w-full" onClick={handleDemo} disabled={loading}>
-              <Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-300" aria-hidden="true" />
-              Explore the demo instantly
+            <Button variant="secondary" size="lg" className="w-full" onClick={handleDemo} loading={demoLoading} disabled={loading}>
+              {!demoLoading && <Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-300" aria-hidden="true" />}
+              {demoLoading ? 'Opening demo…' : 'Explore the demo instantly'}
             </Button>
 
             <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted">

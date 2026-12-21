@@ -329,9 +329,9 @@ export function Dashboard() {
                   <AreaChart data={performance} margin={{ top: 10, right: 6, left: -22, bottom: 0 }}>
                     <defs>
                       <linearGradient id="lumaArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#7a54ff" stopOpacity={0.32} />
-                        <stop offset="70%" stopColor="#7a54ff" stopOpacity={0.06} />
-                        <stop offset="100%" stopColor="#7a54ff" stopOpacity={0} />
+                        <stop offset="0%" stopColor="rgb(var(--brand-500))" stopOpacity={0.32} />
+                        <stop offset="70%" stopColor="rgb(var(--brand-500))" stopOpacity={0.06} />
+                        <stop offset="100%" stopColor="rgb(var(--brand-500))" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid vertical={false} stroke="rgba(128,128,155,0.18)" strokeDasharray="3 4" />
@@ -353,10 +353,10 @@ export function Dashboard() {
                     <Area
                       type="monotone"
                       dataKey={metric}
-                      stroke="#6d4aff"
+                      stroke="rgb(var(--brand-600))"
                       strokeWidth={2.6}
                       fill="url(#lumaArea)"
-                      activeDot={{ r: 5, strokeWidth: 3, stroke: '#ffffff', fill: '#6d4aff' }}
+                      activeDot={{ r: 5, strokeWidth: 3, stroke: '#ffffff', fill: 'rgb(var(--brand-600))' }}
                       dot={false}
                       isAnimationActive
                       animationDuration={650}

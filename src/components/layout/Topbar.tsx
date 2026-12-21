@@ -222,7 +222,7 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line/80 bg-canvas/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-line/80 bg-canvas/55 backdrop-blur-2xl">
         <div className="flex h-[72px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
           <button type="button" onClick={onOpenMobile} className="icon-btn -ml-1.5 h-9 w-9 lg:hidden" aria-label="Open navigation">
             <Menu className="h-[19px] w-[19px]" />

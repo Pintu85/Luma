@@ -9,6 +9,13 @@
       name="description"
       content="Luma is an AI-powered social media studio for small businesses. Plan, create, preview and organize Instagram content in one place."
     />
+    <script>
+      // Apply the saved accent before first paint so the page never flashes the default colour.
+      try {
+        var s = JSON.parse(localStorage.getItem('luma:settings') || '{}');
+        if (s.accent && s.accent !== 'violet') document.documentElement.setAttribute('data-theme', s.accent);
+      } catch (e) {}
+    </script>
     <title>Luma — AI Social Media Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

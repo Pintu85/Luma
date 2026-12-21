@@ -9,6 +9,7 @@ export type TextAlign = 'left' | 'center' | 'right';
 export type ReelDuration = 15 | 30 | 60;
 export type ReelStyle = 'Promotional' | 'Educational' | 'Cinematic' | 'Trending';
 export type ThemeMode = 'light' | 'dark' | 'system';
+export type AccentTheme = 'violet' | 'maroon' | 'blue' | 'emerald' | 'amber';
 export type PostTemplateId = 'minimal' | 'bold' | 'editorial' | 'frame' | 'split' | 'overlay' | 'showcase';
 export type DesignFont = 'sans' | 'display' | 'classic';
 export type ToastTone = 'success' | 'error' | 'info';
@@ -376,6 +377,8 @@ export interface AppSettings {
     brandVoice?: boolean;
   };
   theme: ThemeMode;
+  /** Accent colour theme. Missing means violet. */
+  accent?: AccentTheme;
 }
 
 export interface Toast {

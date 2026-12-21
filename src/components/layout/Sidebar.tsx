@@ -61,7 +61,7 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col border-r border-line bg-surface transition-[width,transform] duration-300 ease-out lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col glass-panel border-r border-line/60 transition-[width,transform] duration-300 ease-out lg:translate-x-0',
           collapsed ? 'lg:w-[84px]' : 'lg:w-[272px]',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
         )}
@@ -149,7 +149,7 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
             </button>
           )}
           {!collapsed && creditsOpen && (
-            <div id="sidebar-ai-credits" className="mb-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#2b1f66] via-[#4a2bb8] to-[#6d4aff] p-4 text-white shadow-glow">
+            <div id="sidebar-ai-credits" className="mb-3 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-950 via-brand-800 to-brand-600 p-4 text-white shadow-glow">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/75">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />

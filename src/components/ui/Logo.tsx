@@ -5,7 +5,7 @@ export function LogoMark({ size = 36, className }: { size?: number; className?: 
   return (
     <span
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-gradient-to-br from-[#8b6bff] via-brand-600 to-[#4a2bb8] text-white shadow-glow',
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-gradient-to-br from-brand-400 via-brand-600 to-brand-800 text-white shadow-glow',
         className,
       )}
       style={{ width: size, height: size }}

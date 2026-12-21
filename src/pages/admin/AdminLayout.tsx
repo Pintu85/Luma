@@ -53,7 +53,7 @@ export function AdminLayout() {
   const context: AdminData = { ...data, loading, error, reload };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="min-h-screen text-ink lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-2 px-5 py-4 lg:block">
           <Logo />

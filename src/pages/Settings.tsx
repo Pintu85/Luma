@@ -33,6 +33,7 @@ import {
   type Tone,
 } from '@/lib/settingsConstants';
 import { cn, isValidEmail } from '@/lib/utils';
+import { DEFAULT_ACCENT, THEMES } from '@/lib/themes';
 import { useAppStore } from '@/store/useAppStore';
 
 type TabId = 'profile' | 'business' | 'brand' | 'notifications' | 'ai' | 'appearance' | 'integrations';
@@ -557,6 +558,40 @@ export function Settings() {
                           )}
                         </div>
                         <p className="px-1 pb-1 text-[11.5px] text-muted">{option.hint}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="card p-5 sm:p-6">
+                <SectionTitle icon={Sun} title="Accent colour" description="Pick the colour used for buttons, highlights and charts across Luma." />
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" role="group" aria-label="Accent colour">
+                  {THEMES.map((option) => {
+                    const active = (settings.accent ?? DEFAULT_ACCENT) === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => {
+                          if (active) return;
+                          if (updateSettings({ accent: option.id })) toast(`Accent set to ${option.label}.`, 'success');
+                        }}
+                        aria-pressed={active}
+                        className={cn(
+                          'rounded-2xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
+                          active ? 'border-brand-400 bg-brand-50/60 dark:border-brand-500/50 dark:bg-brand-500/10' : 'border-line hover:border-brand-200 dark:hover:border-brand-500/30',
+                        )}
+                      >
+                        <span
+                          className="mb-3 flex h-14 items-center justify-center rounded-xl text-white shadow-soft"
+                          style={{ background: `linear-gradient(135deg, ${option.from}, ${option.to})` }}
+                          aria-hidden="true"
+                        >
+                          {active && <Check className="h-5 w-5" />}
+                        </span>
+                        <span className="block px-1 text-[13px] font-bold text-ink">{option.label}</span>
+                        <span className="block px-1 pb-1 text-[11.5px] text-muted">{option.hint}</span>
                       </button>
                     );
                   })}

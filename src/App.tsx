@@ -21,6 +21,7 @@ import { PostCreator } from '@/pages/PostCreator';
 import { Products } from '@/pages/Products';
 import { ReelCreator } from '@/pages/ReelCreator';
 import { Settings } from '@/pages/Settings';
+import { applyAccent } from '@/lib/themes';
 import { SocialAccounts } from '@/pages/SocialAccounts';
 import { ShopifyAnalytics } from '@/pages/shopify/ShopifyAnalytics';
 import { ShopifyCustomers } from '@/pages/shopify/ShopifyCustomers';
@@ -58,6 +59,11 @@ function RootRedirect() {
 
 export default function App() {
   const theme = useAppStore((state) => state.settings.theme);
+  const accent = useAppStore((state) => state.settings.accent);
+
+  useEffect(() => {
+    applyAccent(accent);
+  }, [accent]);
 
   useEffect(() => {
     const root = document.documentElement;

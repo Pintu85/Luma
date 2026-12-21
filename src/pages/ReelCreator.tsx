@@ -40,6 +40,7 @@ import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { ReelPlayer } from '@/components/creative/ReelPlayer';
 import { FormatGrid, OfferingPicker } from '@/components/creative/BriefPicker';
+import { REEL_REFINE_OPTIONS, RefinePanel, approvedCaptionCount } from '@/components/creative/RefinePanel';
 import { useOfferings, usePlaybooks } from '@/hooks/useBriefOptions';
 import { findReelTemplate, offeringKey } from '@/lib/playbooks';
 import {
@@ -95,6 +96,7 @@ export function ReelCreator() {
   const businesses = useAppStore((state) => state.businesses);
   const activeBusinessId = useAppStore((state) => state.activeBusinessId);
   const reels = useAppStore((state) => state.reels);
+  const posts = useAppStore((state) => state.posts);
   const settings = useAppStore((state) => state.settings);
   const saveReel = useAppStore((state) => state.saveReel);
   const spendCredit = useAppStore((state) => state.spendCredit);
@@ -219,7 +221,19 @@ export function ReelCreator() {
     setOfferingSel(null);
   };
 
-  const handleGenerate = async (isRegenerate = false) => {
+  const voiceEnabled = settings.ai.brandVoice !== false;
+  const voiceCount = approvedCaptionCount(business.id, [...posts, ...reels]);
+
+  /** The script the owner is looking at, so a refine changes it instead of starting over. */
+  const currentVersionText = () =>
+    [
+      `Hook: ${hook}`,
+      ...scenes.map((scene, index) => `Scene ${index + 1} (${scene.duration}s, ${scene.label}): on screen "${scene.onScreenText}"; voiceover "${scene.voiceover}"; shot: ${scene.visual}`),
+      `Caption: ${caption}`,
+      cta && `Call to action: ${cta}`,
+    ].filter(Boolean).join('\n').slice(0, 3500);
+
+  const handleGenerate = async (isRegenerate = false, feedback?: string) => {
     if (generating) return;
     const clean = topic.trim();
     if (!hasStructure && !clean) {
@@ -256,6 +270,9 @@ export function ReelCreator() {
         playbookId: playbook?.id,
         reelTemplateId: reelTemplate?.id,
         offering: selectedOffering,
+        feedback,
+        previousVersion: feedback && scenes.length > 0 ? currentVersionText() : undefined,
+        useBrandVoice: voiceEnabled,
       });
       setTitle(result.title);
       setTip(result.tip ?? '');
@@ -272,10 +289,18 @@ export function ReelCreator() {
       }
       setHasScript(true);
       setMaxStep(4);
-      toast(isRegenerate ? 'Fresh script generated. Your media and timeline are unchanged.' : 'Reel script generated. Shape the scenes, then add media.', 'success');
+      toast(
+        feedback
+          ? 'Script updated with your change. Your media is unchanged.'
+          : isRegenerate
+            ? 'Fresh script generated. Your media and timeline are unchanged.'
+            : 'Reel script generated. Shape the scenes, then add media.',
+        'success',
+      );
     } catch (error) {
       toast(errorMessage(error) || 'Could not generate the Reel script. Please try again.', 'error');
-      setStep(1);
+      // A failed refine keeps the owner on their existing script.
+      setStep(feedback && hasScript ? 2 : 1);
     } finally {
       setGenerating(false);
     }
@@ -917,6 +942,15 @@ export function ReelCreator() {
                       </section>
 
                       {/* Caption + hashtags + audio */}
+                      <RefinePanel
+                        options={REEL_REFINE_OPTIONS}
+                        onRefine={(instruction) => void handleGenerate(true, instruction)}
+                        busy={generating}
+                        disabled={credits <= 0 || aiNotConfigured}
+                        voiceCount={voiceCount}
+                        voiceEnabled={voiceEnabled}
+                      />
+
                       <section className="card p-5 sm:p-6" aria-label="Caption, hashtags and audio">
                         <div className="mb-4 flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">

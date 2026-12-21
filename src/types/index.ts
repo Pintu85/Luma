@@ -246,6 +246,10 @@ export interface PostBrief {
   playbookId?: string;
   postTypeId?: string;
   offering?: Offering | null;
+  /** The owner's change request when refining, plus the version they want changed. */
+  feedback?: string;
+  previousVersion?: string;
+  useBrandVoice?: boolean;
 }
 
 export interface GeneratedPostCopy {
@@ -269,6 +273,9 @@ export interface ReelBrief {
   playbookId?: string;
   reelTemplateId?: string;
   offering?: Offering | null;
+  feedback?: string;
+  previousVersion?: string;
+  useBrandVoice?: boolean;
 }
 
 export interface GeneratedReel {
@@ -346,6 +353,8 @@ export interface AppSettings {
     creativity: 'Balanced' | 'Creative' | 'Bold';
     emojiUsage: boolean;
     credits: number;
+    /** Learn the brand voice from scheduled and published captions. Missing means on. */
+    brandVoice?: boolean;
   };
   theme: ThemeMode;
 }

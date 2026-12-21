@@ -447,6 +447,19 @@ export function Settings() {
                     label="Use emoji in captions"
                   />
                 </div>
+                <div className="mt-4 flex items-start justify-between gap-4 border-t border-line pt-4">
+                  <div>
+                    <div className="text-[13.5px] font-bold text-ink">Learn my brand voice</div>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted">Luma studies the captions you schedule or publish and writes new ones in the same style. Drafts are never used.</p>
+                  </div>
+                  <Toggle
+                    checked={settings.ai.brandVoice !== false}
+                    onChange={(next) => {
+                      if (updateSettings({ ai: { ...settings.ai, brandVoice: next } })) toast('AI preference saved.', 'success');
+                    }}
+                    label="Learn my brand voice"
+                  />
+                </div>
               </div>
 
               <div className="card overflow-hidden">

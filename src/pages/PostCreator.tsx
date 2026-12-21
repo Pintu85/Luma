@@ -37,6 +37,7 @@ import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { InstagramPreviewCard } from '@/components/creative/InstagramPreviewCard';
 import { FormatGrid, OfferingPicker } from '@/components/creative/BriefPicker';
+import { POST_REFINE_OPTIONS, RefinePanel, approvedCaptionCount } from '@/components/creative/RefinePanel';
 import { useOfferings, usePlaybooks } from '@/hooks/useBriefOptions';
 import { findPostType, offeringKey, offeringNeedFor } from '@/lib/playbooks';
 import {
@@ -95,6 +96,7 @@ export function PostCreator() {
   const businesses = useAppStore((state) => state.businesses);
   const activeBusinessId = useAppStore((state) => state.activeBusinessId);
   const posts = useAppStore((state) => state.posts);
+  const reels = useAppStore((state) => state.reels);
   const settings = useAppStore((state) => state.settings);
   const savePost = useAppStore((state) => state.savePost);
   const spendCredit = useAppStore((state) => state.spendCredit);
@@ -206,7 +208,18 @@ export function PostCreator() {
     if (next) setAudience(next.targetAudience);
   };
 
-  const handleGenerate = async (isRegenerate = false) => {
+  const voiceEnabled = settings.ai.brandVoice !== false;
+  const voiceCount = approvedCaptionCount(business.id, [...posts, ...reels]);
+
+  /** The version the owner is looking at, so a refine changes it instead of starting over. */
+  const currentVersionText = () =>
+    [
+      `Caption: ${currentCaption}`,
+      currentHeadline && `Headline: ${currentHeadline}`,
+      currentCta && `Call to action: ${currentCta}`,
+    ].filter(Boolean).join('\n').slice(0, 3500);
+
+  const handleGenerate = async (isRegenerate = false, feedback?: string) => {
     if (generating) return;
     const clean = topic.trim();
     if (offeringNeed === 'required' && !selectedOffering) {
@@ -250,6 +263,9 @@ export function PostCreator() {
         playbookId: playbook?.id,
         postTypeId: postType?.id,
         offering: selectedOffering,
+        feedback,
+        previousVersion: feedback && currentCaption ? currentVersionText() : undefined,
+        useBrandVoice: voiceEnabled,
       });
       setCaptions(result.captions);
       setTip(result.tip ?? '');
@@ -269,10 +285,18 @@ export function PostCreator() {
       }));
       setHasCopy(true);
       setMaxStep(4);
-      toast(isRegenerate ? 'Fresh copy generated. Pick your new favourites.' : 'AI copy generated. Pick your favourites and shape the design.', 'success');
+      toast(
+        feedback
+          ? 'Copy updated with your change. Pick your favourites.'
+          : isRegenerate
+            ? 'Fresh copy generated. Pick your new favourites.'
+            : 'AI copy generated. Pick your favourites and shape the design.',
+        'success',
+      );
     } catch (error) {
       toast(errorMessage(error) || 'Could not generate copy. Please try again.', 'error');
-      setStep(1);
+      // A failed refine keeps the owner on their existing copy.
+      setStep(feedback && hasCopy ? 2 : 1);
     } finally {
       setGenerating(false);
     }
@@ -884,6 +908,15 @@ export function PostCreator() {
                           })}
                         </div>
                       </section>
+
+                      <RefinePanel
+                        options={POST_REFINE_OPTIONS}
+                        onRefine={(instruction) => void handleGenerate(true, instruction)}
+                        busy={generating}
+                        disabled={credits <= 0 || aiNotConfigured}
+                        voiceCount={voiceCount}
+                        voiceEnabled={voiceEnabled}
+                      />
 
                       {/* Hashtags */}
                       <section className="card p-5 sm:p-6" aria-label="Hashtag options">

@@ -80,6 +80,9 @@ export async function generatePostCopyApi(token: string, brief: PostBrief): Prom
         playbookId: brief.playbookId || null,
         postTypeId: brief.postTypeId || null,
         offering: offeringRef(brief.offering),
+        feedback: brief.feedback || null,
+        previousVersion: brief.previousVersion || null,
+        useBrandVoice: brief.useBrandVoice ?? true,
       },
     },
   );
@@ -116,6 +119,9 @@ export async function generateReelApi(token: string, brief: ReelBrief): Promise<
         playbookId: brief.playbookId || null,
         reelTemplateId: brief.reelTemplateId || null,
         offering: offeringRef(brief.offering),
+        feedback: brief.feedback || null,
+        previousVersion: brief.previousVersion || null,
+        useBrandVoice: brief.useBrandVoice ?? true,
       },
     },
   );

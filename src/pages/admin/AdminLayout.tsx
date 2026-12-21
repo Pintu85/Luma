@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
-import { ArrowLeft, LayoutDashboard, Plug, RefreshCw, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, LogOut, Plug, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import { fetchAdminIntegrations, fetchAdminOverview, fetchAdminUsage, fetchAdminUsers } from '@/services/adminApi';
+import { clearAdminSession, fetchAdminIntegrations, readAdminSession, fetchAdminOverview, fetchAdminUsage, fetchAdminUsers } from '@/services/adminApi';
 import type { AdminIntegration, AdminOverview, AdminUsage, AdminUser } from '@/services/adminApi';
 import { cn } from '@/lib/utils';
-import { useAppStore } from '@/store/useAppStore';
 
 export interface AdminData {
   overview: AdminOverview | null;
@@ -20,20 +19,21 @@ export interface AdminData {
 const MODULES = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Users', icon: Users, end: false },
-  { to: '/admin/ai-usage', label: 'AI usage', icon: Sparkles, end: false },
   { to: '/admin/integrations', label: 'Integrations', icon: Plug, end: false },
 ];
 
 /** A standalone admin shell: own sidebar, own header, no customer navigation. */
 export function AdminLayout() {
-  const authMode = useAppStore((state) => state.authMode);
-  const apiMode = authMode === 'api';
+  const navigate = useNavigate();
+  const session = readAdminSession();
+  const apiMode = Boolean(session);
+  const logout = () => { clearAdminSession(); navigate('/admin/login', { replace: true }); };
   const [data, setData] = useState<Omit<AdminData, 'reload' | 'loading' | 'error'>>({ overview: null, users: [], usage: [], integrations: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const reload = useCallback(async () => {
-    if (!apiMode) { setError('The admin panel needs the Luma API. Sign in with the server.'); return; }
+    if (!apiMode) { return; }
     setLoading(true);
     setError('');
     try {
@@ -47,6 +47,8 @@ export function AdminLayout() {
   }, [apiMode]);
 
   useEffect(() => { void reload(); }, [reload]);
+
+  if (!session) return <Navigate to="/admin/login" replace />;
 
   const context: AdminData = { ...data, loading, error, reload };
 
@@ -74,18 +76,12 @@ export function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="hidden px-3 pt-6 lg:block">
-          <NavLink to="/dashboard" className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition hover:bg-surface2 hover:text-ink">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to Luma
-          </NavLink>
-        </div>
       </aside>
 
       <div className="min-w-0">
         <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3 sm:px-8">
-          <p className="text-sm font-semibold text-muted">Server-wide controls. Admin role required.</p>
+          <p className="text-sm font-semibold text-muted">Signed in as admin.</p>
           <div className="flex items-center gap-2">
-            <NavLink to="/dashboard" className="text-xs font-bold text-muted hover:text-ink lg:hidden">Back to Luma</NavLink>
             <button
               type="button"
               onClick={() => void reload()}
@@ -93,6 +89,9 @@ export function AdminLayout() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink transition hover:border-brand-200 disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} aria-hidden="true" />Refresh
+            </button>
+            <button type="button" onClick={logout} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink transition hover:border-rose-300 hover:text-rose-600">
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />Sign out
             </button>
           </div>
         </header>

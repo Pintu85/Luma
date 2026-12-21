@@ -58,28 +58,29 @@ export interface MetaInsightsResponse {
   daily: MetaInsightPoint[];
 }
 
-export async function getMetaStatus(): Promise<MetaStatus> {
+/** Every Instagram call is for one business: each business has its own connection. */
+export async function getMetaStatus(businessId: string): Promise<MetaStatus> {
   const session = readApiSession();
   if (!session) throw new Error('Your session has ended. Sign in again.');
-  return apiRequest<MetaStatus>('/api/meta/status', { token: session.token });
+  return apiRequest<MetaStatus>(`/api/meta/status?businessId=${encodeURIComponent(businessId)}`, { token: session.token });
 }
 
-export async function getMetaProfile(): Promise<MetaProfileResponse> {
+export async function getMetaProfile(businessId: string): Promise<MetaProfileResponse> {
   const session = readApiSession();
   if (!session) throw new Error('Your session has ended. Sign in again.');
-  return apiRequest<MetaProfileResponse>('/api/meta/profile', { token: session.token });
+  return apiRequest<MetaProfileResponse>(`/api/meta/profile?businessId=${encodeURIComponent(businessId)}`, { token: session.token });
 }
 
-export async function getMetaMedia(limit = 25): Promise<MetaMediaResponse> {
+export async function getMetaMedia(businessId: string, limit = 25): Promise<MetaMediaResponse> {
   const session = readApiSession();
   if (!session) throw new Error('Your session has ended. Sign in again.');
-  return apiRequest<MetaMediaResponse>(`/api/meta/media?limit=${limit}`, { token: session.token });
+  return apiRequest<MetaMediaResponse>(`/api/meta/media?businessId=${encodeURIComponent(businessId)}&limit=${limit}`, { token: session.token });
 }
 
-export async function getMetaInsights(): Promise<MetaInsightsResponse> {
+export async function getMetaInsights(businessId: string): Promise<MetaInsightsResponse> {
   const session = readApiSession();
   if (!session) throw new Error('Your session has ended. Sign in again.');
-  return apiRequest<MetaInsightsResponse>('/api/meta/insights', { token: session.token });
+  return apiRequest<MetaInsightsResponse>(`/api/meta/insights?businessId=${encodeURIComponent(businessId)}`, { token: session.token });
 }
 
 export interface MetaPublishResponse {
@@ -88,17 +89,18 @@ export interface MetaPublishResponse {
   mediaUrl: string;
 }
 
-export async function publishPostToInstagram(caption: string, imageUrl: string): Promise<MetaPublishResponse> {
+export async function publishPostToInstagram(businessId: string, caption: string, imageUrl: string): Promise<MetaPublishResponse> {
   const session = readApiSession();
   if (!session) throw new Error('Your session has ended. Sign in again.');
   return apiRequest<MetaPublishResponse>('/api/meta/publish', {
     method: 'POST',
     token: session.token,
-    body: { caption, imageUrl },
+    body: { businessId, caption, imageUrl },
   });
 }
 
 export async function publishReelToInstagram(
+  businessId: string,
   caption: string,
   videoUrl: string,
   coverUrl?: string,
@@ -109,13 +111,13 @@ export async function publishReelToInstagram(
   return apiRequest<MetaPublishResponse>('/api/meta/publish-reel', {
     method: 'POST',
     token: session.token,
-    body: { caption, videoUrl, coverUrl, shareToFeed },
+    body: { businessId, caption, videoUrl, coverUrl, shareToFeed },
   });
 }
 
-export async function getMetaConnectUrl(): Promise<string> {
+export async function getMetaConnectUrl(businessId: string): Promise<string> {
   const session = readApiSession();
   if (!session) throw new Error('Your session has ended. Sign in again.');
-  const result = await apiRequest<{ url: string }>('/api/meta/connect', { token: session.token });
+  const result = await apiRequest<{ url: string }>(`/api/meta/connect?businessId=${encodeURIComponent(businessId)}`, { token: session.token });
   return result.url;
 }

@@ -12,7 +12,7 @@ export function AdminUsage() {
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">AI usage</h1>
+          <h2 className="text-lg font-extrabold tracking-tight text-ink">AI requests</h2>
           <p className="mt-1 text-sm text-muted">The latest {usage.length} AI requests across all users.</p>
         </div>
         <div className="flex gap-1 rounded-full bg-surface2 p-1">

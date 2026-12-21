@@ -65,7 +65,7 @@ export function SocialAccounts() {
     try {
       const [fb, meta] = await Promise.all([
         listFacebookAccounts(activeBusiness.id),
-        getMetaStatus().catch(() => null),
+        getMetaStatus(activeBusiness.id).catch(() => null),
       ]);
       setFbConfigured(fb.configured);
       setAccounts(fb.accounts);
@@ -142,7 +142,7 @@ export function SocialAccounts() {
     }
     setIgBusy(true);
     try {
-      const url = await getMetaConnectUrl();
+      const url = await getMetaConnectUrl(activeBusiness.id);
       window.location.href = url;
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Could not start Instagram login.', 'error');

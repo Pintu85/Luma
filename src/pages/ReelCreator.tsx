@@ -598,7 +598,7 @@ export function ReelCreator() {
 
       if (wantsInstagram) {
         try {
-          await publishReelToInstagram(fullCaption, videoUrl);
+          await publishReelToInstagram(business.id, fullCaption, videoUrl);
           instagramPublished = true;
         } catch (error) {
           failures.push(`Instagram: ${errorMessage(error) || 'publishing failed'}`);

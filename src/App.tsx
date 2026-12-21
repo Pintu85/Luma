@@ -7,7 +7,7 @@ import { Business } from '@/pages/Business';
 import { AdminLayout } from '@/pages/admin/AdminLayout';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { AdminUsers } from '@/pages/admin/AdminUsers';
-import { AdminUsage } from '@/pages/admin/AdminUsage';
+import { AdminLogin } from '@/pages/admin/AdminLogin';
 import { AdminIntegrations } from '@/pages/admin/AdminIntegrations';
 import { Billing } from '@/pages/Billing';
 import { CreativeStudio } from '@/pages/CreativeStudio';
@@ -77,10 +77,10 @@ export default function App() {
     <>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsers />} />
-          <Route path="ai-usage" element={<AdminUsage />} />
           <Route path="integrations" element={<AdminIntegrations />} />
         </Route>
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

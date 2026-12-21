@@ -100,7 +100,7 @@ export function InstagramManager() {
   const isDemoData = dataMode === 'demo';
 
   const loadMeta = async (cancelledRef?: { cancelled: boolean }) => {
-    const status = await getMetaStatus();
+    const status = await getMetaStatus(activeBusinessId);
     if (cancelledRef?.cancelled) return;
     setMetaStatus({
       configured: status.configured,
@@ -111,9 +111,9 @@ export function InstagramManager() {
       setProfileLoading(true);
       try {
         const [profileRes, mediaRes, insightsRes] = await Promise.all([
-          getMetaProfile().catch(() => null),
-          getMetaMedia(12).catch(() => null),
-          getMetaInsights().catch(() => null),
+          getMetaProfile(activeBusinessId).catch(() => null),
+          getMetaMedia(activeBusinessId, 12).catch(() => null),
+          getMetaInsights(activeBusinessId).catch(() => null),
         ]);
         if (cancelledRef?.cancelled) return;
         setIgProfile(profileRes?.profile ?? null);
@@ -143,7 +143,7 @@ export function InstagramManager() {
     return () => {
       ref.cancelled = true;
     };
-  }, [apiMode, isDemoData]);
+  }, [apiMode, isDemoData, activeBusinessId]);
 
   useEffect(() => {
     const result = searchParams.get('meta');
@@ -183,7 +183,7 @@ export function InstagramManager() {
     }
     setMetaBusy(true);
     try {
-      const status = await getMetaStatus();
+      const status = await getMetaStatus(activeBusinessId);
       setMetaStatus({
         configured: status.configured,
         connected: status.connected,
@@ -193,7 +193,7 @@ export function InstagramManager() {
         toast('Meta is not configured on the API server.', 'info');
         return;
       }
-      const url = await getMetaConnectUrl();
+      const url = await getMetaConnectUrl(activeBusinessId);
       window.location.href = url;
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Could not connect to Meta.', 'error');

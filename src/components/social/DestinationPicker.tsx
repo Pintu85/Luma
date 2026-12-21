@@ -35,7 +35,7 @@ export function DestinationPicker({ businessId, value, onChange, disabled, class
     setLoading(true);
     setError('');
     Promise.all([
-      getMetaStatus().catch(() => null),
+      getMetaStatus(businessId).catch(() => null),
       listFacebookAccounts(businessId).catch((err) => {
         throw err;
       }),

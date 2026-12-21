@@ -236,7 +236,7 @@ export function Library() {
               throw new Error('Could not render post design to an image.');
             }
           }
-          await publishPostToInstagram(fullCaption, imageToPublish);
+          await publishPostToInstagram(business.id, fullCaption, imageToPublish);
           setPostStatus(target.id, 'published');
           toast('Post published live to Instagram!', 'success');
         } else {
@@ -263,7 +263,7 @@ export function Library() {
           const videoUrl = exported.url.startsWith('http')
             ? exported.url
             : `${import.meta.env.VITE_API_URL ?? 'http://localhost:5066'}${exported.url}`;
-          await publishReelToInstagram(fullCaption, videoUrl);
+          await publishReelToInstagram(business.id, fullCaption, videoUrl);
           setReelStatus(target.id, 'published');
           toast('Reel published live to Instagram!', 'success');
         }

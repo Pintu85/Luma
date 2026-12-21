@@ -640,7 +640,7 @@ export function PostCreator() {
 
         if (wantsInstagram) {
           try {
-            await publishPostToInstagram(fullCaption, imageToPublish);
+            await publishPostToInstagram(business.id, fullCaption, imageToPublish);
             instagramPublished = true;
           } catch (error) {
             failures.push(`Instagram: ${errorMessage(error) || 'publishing failed'}`);

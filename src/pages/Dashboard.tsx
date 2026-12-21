@@ -127,7 +127,7 @@ export function Dashboard() {
       return;
     }
     let cancelled = false;
-    getMetaInsights()
+    getMetaInsights(activeBusinessId)
       .then((res) => {
         if (!cancelled) setLiveInsights(res);
       })
@@ -137,7 +137,7 @@ export function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [authMode, isDemoData]);
+  }, [authMode, isDemoData, activeBusinessId]);
 
   const activeBusiness = businesses.find((business) => business.id === activeBusinessId) ?? businesses[0];
   const businessId = activeBusiness?.id ?? '';

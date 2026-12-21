@@ -6,19 +6,6 @@ import { Logo } from '@/components/ui/Logo';
 import { NAV_GROUPS, SETTINGS_NAV } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
-import { readApiSession } from '@/services/authService';
-
-/** UI hint only: the server enforces the Admin role on every /api/admin call. */
-function tokenHasAdminRole(token: string | undefined): boolean {
-  if (!token) return false;
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>;
-    const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? payload.role;
-    return Array.isArray(role) ? role.includes('Admin') : role === 'Admin';
-  } catch {
-    return false;
-  }
-}
 
 const CREDITS_OPEN_KEY = 'luma.sidebar.creditsOpen';
 
@@ -37,7 +24,6 @@ export interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) {
-  const isAdmin = tokenHasAdminRole(readApiSession()?.token);
   const toggleSidebar = useAppStore((state) => state.toggleSidebar);
   const credits = useAppStore((state) => state.settings.ai.credits);
   const authMode = useAppStore((state) => state.authMode);
@@ -114,7 +100,7 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
               </div>
               {collapsed && groupIndex > 0 && <div className="mx-auto mb-3 mt-1 h-px w-7 bg-line" aria-hidden="true" />}
               <div className="flex flex-col gap-1">
-                {group.items.filter((item) => item.to !== '/admin' || isAdmin).map((item) => {
+                {group.items.map((item) => {
                   const Icon = item.icon;
                   return (
                     <NavLink

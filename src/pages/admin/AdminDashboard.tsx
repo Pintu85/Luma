@@ -1,6 +1,7 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import { AlertCircle, Building2, FileText, Package, Plug, Sparkles, Users } from 'lucide-react';
 import type { AdminData } from './AdminLayout';
+import { AdminUsage } from './AdminUsage';
 import { cn, formatDateTime } from '@/lib/utils';
 
 export function AdminDashboard() {
@@ -11,8 +12,8 @@ export function AdminDashboard() {
     { label: 'Businesses', value: overview.businesses, icon: Building2 },
     { label: 'Products', value: overview.products, icon: Package },
     { label: 'Content items', value: overview.content, icon: FileText },
-    { label: 'AI requests', value: overview.aiRequests, icon: Sparkles, to: '/admin/ai-usage' },
-    { label: 'AI failures', value: overview.aiFailures, icon: AlertCircle, to: '/admin/ai-usage', hint: `${failureRate}% of requests` },
+    { label: 'AI requests', value: overview.aiRequests, icon: Sparkles },
+    { label: 'AI failures', value: overview.aiFailures, icon: AlertCircle, hint: `${failureRate}% of requests` },
   ] : [];
   const configured = integrations.filter((item) => item.configured).length;
   const recentFailures = usage.filter((item) => item.status !== 'success' && item.status !== 'Success').slice(0, 5);
@@ -56,7 +57,6 @@ export function AdminDashboard() {
         <section className="card p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-bold text-ink">Recent AI problems</h2>
-            <Link to="/admin/ai-usage" className="text-xs font-bold text-brand-600 hover:underline">View usage</Link>
           </div>
           {recentFailures.length === 0 ? <p className="text-sm text-muted">No recent failures.</p> : (
             <ul className="space-y-2.5">
@@ -71,6 +71,7 @@ export function AdminDashboard() {
           )}
         </section>
       </div>
+      <div className="mt-8"><AdminUsage /></div>
     </div>
   );
 }

@@ -1,10 +1,34 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PanelLeftClose, PanelLeftOpen, Sparkles, X } from 'lucide-react';
+import { ChevronUp, PanelLeftClose, PanelLeftOpen, Sparkles, X } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { NAV_GROUPS, SETTINGS_NAV } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
+import { readApiSession } from '@/services/authService';
+
+/** UI hint only: the server enforces the Admin role on every /api/admin call. */
+function tokenHasAdminRole(token: string | undefined): boolean {
+  if (!token) return false;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>;
+    const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? payload.role;
+    return Array.isArray(role) ? role.includes('Admin') : role === 'Admin';
+  } catch {
+    return false;
+  }
+}
+
+const CREDITS_OPEN_KEY = 'luma.sidebar.creditsOpen';
+
+function readCreditsOpen(): boolean {
+  try {
+    return window.localStorage.getItem(CREDITS_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export interface SidebarProps {
   collapsed: boolean;
@@ -13,12 +37,24 @@ export interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) {
+  const isAdmin = tokenHasAdminRole(readApiSession()?.token);
   const toggleSidebar = useAppStore((state) => state.toggleSidebar);
   const credits = useAppStore((state) => state.settings.ai.credits);
   const authMode = useAppStore((state) => state.authMode);
   const dataMode = useAppStore((state) => state.dataMode);
   const isLive = authMode === 'api' && dataMode === 'real';
   const totalCredits = 50;
+  const [creditsOpen, setCreditsOpen] = useState(readCreditsOpen);
+  const toggleCredits = () => {
+    setCreditsOpen((open) => {
+      try {
+        window.localStorage.setItem(CREDITS_OPEN_KEY, open ? '0' : '1');
+      } catch {
+        /* the preference just will not be remembered */
+      }
+      return !open;
+    });
+  };
   const percent = Math.max(0, Math.min(100, Math.round((credits / totalCredits) * 100)));
 
   return (
@@ -78,7 +114,7 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
               </div>
               {collapsed && groupIndex > 0 && <div className="mx-auto mb-3 mt-1 h-px w-7 bg-line" aria-hidden="true" />}
               <div className="flex flex-col gap-1">
-                {group.items.map((item) => {
+                {group.items.filter((item) => item.to !== '/admin' || isAdmin).map((item) => {
                   const Icon = item.icon;
                   return (
                     <NavLink
@@ -113,7 +149,21 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
 
         <div className="shrink-0 border-t border-line px-3 pb-4 pt-3">
           {!collapsed && (
-            <div className="mb-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#2b1f66] via-[#4a2bb8] to-[#6d4aff] p-4 text-white shadow-glow">
+            <button
+              type="button"
+              onClick={toggleCredits}
+              aria-expanded={creditsOpen}
+              aria-controls="sidebar-ai-credits"
+              className="mb-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold text-muted transition-colors hover:bg-ink/[0.045] hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
+              <span>AI credits</span>
+              <span className="ml-auto text-xs font-medium">{credits} left</span>
+              <ChevronUp className={cn('h-4 w-4 shrink-0 transition-transform duration-200', !creditsOpen && 'rotate-180')} aria-hidden="true" />
+            </button>
+          )}
+          {!collapsed && creditsOpen && (
+            <div id="sidebar-ai-credits" className="mb-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#2b1f66] via-[#4a2bb8] to-[#6d4aff] p-4 text-white shadow-glow">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/75">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />

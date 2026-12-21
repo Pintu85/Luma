@@ -20,6 +20,7 @@ import {
   Users,
 } from 'lucide-react';
 import { InstagramGlyph } from '@/components/ui/InstagramGlyph';
+import { FacebookGlyph } from '@/components/ui/FacebookGlyph';
 
 export type NavIcon = ComponentType<{ className?: string }>;
 
@@ -44,7 +45,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, keywords: 'overview home stats' },
       { to: '/business', label: 'My Business', icon: Store, keywords: 'profile brand logo colors' },
       { to: '/products', label: 'Products', icon: Package, keywords: 'catalogue catalog items prices images' },
-      { to: '/admin', label: 'Admin Dashboard', icon: Shield, keywords: 'admin users usage credits' },
+      { to: '/admin', label: 'Admin Panel', icon: Shield, keywords: 'admin users usage credits' },
       { to: '/billing', label: 'Billing & Email', icon: CreditCard, keywords: 'billing payment email resend razorpay credits' },
     ],
   },
@@ -75,6 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/library', label: 'Content Library', icon: FolderOpen, keywords: 'drafts posts reels search manage' },
       { to: '/calendar', label: 'Social Media Calendar', icon: CalendarDays, keywords: 'schedule month week events' },
       { to: '/instagram', label: 'Instagram Manager', icon: InstagramGlyph, keywords: 'account followers insights analytics' },
+      { to: '/facebook', label: 'Facebook Manager', icon: FacebookGlyph, keywords: 'facebook page posts scheduled published' },
       { to: '/social-accounts', label: 'Social Accounts', icon: Share2, keywords: 'facebook page connect instagram accounts tokens' },
     ],
   },

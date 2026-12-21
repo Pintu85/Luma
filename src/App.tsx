@@ -4,12 +4,17 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { Assistant } from '@/pages/Assistant';
 import { Business } from '@/pages/Business';
-import { Admin } from '@/pages/Admin';
+import { AdminLayout } from '@/pages/admin/AdminLayout';
+import { AdminDashboard } from '@/pages/admin/AdminDashboard';
+import { AdminUsers } from '@/pages/admin/AdminUsers';
+import { AdminUsage } from '@/pages/admin/AdminUsage';
+import { AdminIntegrations } from '@/pages/admin/AdminIntegrations';
 import { Billing } from '@/pages/Billing';
 import { CreativeStudio } from '@/pages/CreativeStudio';
 import { CalendarPage } from '@/pages/Calendar';
 import { Dashboard } from '@/pages/Dashboard';
 import { InstagramManager } from '@/pages/InstagramManager';
+import { FacebookManager } from '@/pages/FacebookManager';
 import { Library } from '@/pages/Library';
 import { Login } from '@/pages/Login';
 import { PostCreator } from '@/pages/PostCreator';
@@ -72,6 +77,12 @@ export default function App() {
     <>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="ai-usage" element={<AdminUsage />} />
+          <Route path="integrations" element={<AdminIntegrations />} />
+        </Route>
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/business" element={<Business />} />
@@ -80,10 +91,10 @@ export default function App() {
           <Route path="/reel-creator" element={<ReelCreatorRoute />} />
           <Route path="/library" element={<Library />} />
           <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/admin" element={<Admin />} />
           <Route path="/billing" element={<Billing />} />
           <Route path="/creatives" element={<CreativeStudio />} />
           <Route path="/instagram" element={<InstagramManager />} />
+          <Route path="/facebook" element={<FacebookManager />} />
           <Route path="/social-accounts" element={<SocialAccounts />} />
           <Route path="/shopify" element={<ShopifyOverview />} />
           <Route path="/shopify/products" element={<ShopifyProducts />} />

@@ -5,6 +5,8 @@ import type {
   ChatContext,
   GeneratedPostCopy,
   GeneratedReel,
+  Offering,
+  Playbook,
   PostBrief,
   ReelBrief,
   ReelScene,
@@ -35,6 +37,21 @@ interface ApiReel {
   hashtags?: string[];
   music?: string;
   cta?: string;
+  tip?: string | null;
+}
+
+export interface PlaybooksResult {
+  suggestedId: string;
+  playbooks: Playbook[];
+}
+
+/** Only the reference goes to the server; it loads the product facts itself. */
+function offeringRef(offering: Offering | null | undefined) {
+  return offering ? { source: offering.source, id: offering.id } : null;
+}
+
+export function fetchPlaybooks(token: string, businessId: string): Promise<PlaybooksResult> {
+  return apiRequest<PlaybooksResult>(`/api/ai/playbooks?businessId=${encodeURIComponent(businessId)}`, { token });
 }
 
 function emptyCopy(): GeneratedPostCopy {
@@ -60,6 +77,9 @@ export async function generatePostCopyApi(token: string, brief: PostBrief): Prom
         objective: brief.objective,
         hashtagCount: brief.hashtagCount,
         emojiUsage: brief.emojiUsage,
+        playbookId: brief.playbookId || null,
+        postTypeId: brief.postTypeId || null,
+        offering: offeringRef(brief.offering),
       },
     },
   );
@@ -71,6 +91,7 @@ export async function generatePostCopyApi(token: string, brief: PostBrief): Prom
       ideas: res.data?.ideas ?? fallback.ideas,
       headlines: res.data?.headlines ?? fallback.headlines,
       ctas: res.data?.ctas ?? fallback.ctas,
+      tip: res.data?.tip ?? undefined,
     },
     credits: res.credits,
     provider: res.provider,
@@ -92,6 +113,9 @@ export async function generateReelApi(token: string, brief: ReelBrief): Promise<
         style: brief.style,
         hashtagCount: brief.hashtagCount,
         emojiUsage: brief.emojiUsage,
+        playbookId: brief.playbookId || null,
+        reelTemplateId: brief.reelTemplateId || null,
+        offering: offeringRef(brief.offering),
       },
     },
   );
@@ -115,6 +139,7 @@ export async function generateReelApi(token: string, brief: ReelBrief): Promise<
       hashtags: data.hashtags ?? [],
       music: data.music ?? '',
       cta: data.cta ?? '',
+      tip: data.tip ?? undefined,
     },
     credits: res.credits,
     provider: res.provider,

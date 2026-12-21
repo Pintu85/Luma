@@ -15,6 +15,7 @@ import {
   Film,
   Hash,
   Image as ImageIcon,
+  Lightbulb,
   Loader2,
   Plus,
   RefreshCw,
@@ -38,6 +39,9 @@ import { Select } from '@/components/ui/Select';
 import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { ReelPlayer } from '@/components/creative/ReelPlayer';
+import { FormatGrid, OfferingPicker } from '@/components/creative/BriefPicker';
+import { useOfferings, usePlaybooks } from '@/hooks/useBriefOptions';
+import { findReelTemplate, offeringKey } from '@/lib/playbooks';
 import {
   REEL_CATEGORIES,
   REEL_COVER_GRADIENTS,
@@ -54,7 +58,7 @@ import { DestinationPicker, type PublishDestinationSelection } from '@/component
 import { exportReelMp4 } from '@/services/reelExportApi';
 import { renderReelScene } from '@/lib/renderReelScene';
 import { useAppStore } from '@/store/useAppStore';
-import type { ContentStatus, Reel, ReelDuration, ReelMedia, ReelScene, ReelStyle } from '@/types';
+import type { ContentStatus, OfferingRef, Reel, ReelDuration, ReelMedia, ReelScene, ReelStyle } from '@/types';
 
 const STEPS = [
   { n: 1, label: 'Reel details', icon: FileText },
@@ -126,6 +130,12 @@ export function ReelCreator() {
   const [cta, setCta] = useState(initialReel?.cta ?? '');
   const [media, setMedia] = useState<ReelMedia[]>(initialReel ? initialReel.media.map((item) => ({ ...item })) : []);
   const [coverGradient, setCoverGradient] = useState(initialReel?.coverGradient ?? REEL_COVER_GRADIENTS[0].value);
+  const [playbookChoice, setPlaybookChoice] = useState(initialReel?.playbookId ?? '');
+  const [reelTemplateId, setReelTemplateId] = useState(initialReel?.reelTemplateId ?? '');
+  const [offeringSel, setOfferingSel] = useState<string | null>(
+    initialReel?.offering ? offeringKey(initialReel.offering.source, initialReel.offering.id) : null,
+  );
+  const [tip, setTip] = useState('');
 
   const [hasScript, setHasScript] = useState(Boolean(initialReel));
   const [step, setStep] = useState(initialReel ? 4 : 1);
@@ -150,6 +160,8 @@ export function ReelCreator() {
   const mediaInputRef = useRef<HTMLInputElement>(null);
 
   const business = businesses.find((item) => item.id === businessId) ?? businesses[0];
+  const { playbooks, suggestedId, loading: playbooksLoading } = usePlaybooks(business?.id);
+  const { offerings, loading: offeringsLoading } = useOfferings(business?.id);
   if (!business) {
     return <div className="card p-8 text-center text-sm text-muted">No business profile found. Create one in My Business.</div>;
   }
@@ -161,6 +173,18 @@ export function ReelCreator() {
   const savedReel = editingId ? reels.find((reel) => reel.id === editingId) : null;
   const timestamp = savedReel?.createdAt ?? new Date().toISOString();
   const showPlayerAside = step !== 1 && (hasScript || scenes.length > 0);
+
+  const playbook = playbooks.find((item) => item.id === (playbookChoice || suggestedId)) ?? playbooks[0];
+  const reelTemplate = findReelTemplate(playbook, reelTemplateId);
+  const selectedOffering = offerings.find((item) => offeringKey(item.source, item.id) === offeringSel) ?? null;
+  const hasStructure = Boolean(reelTemplate || selectedOffering);
+
+  const savedOfferingRef = (): OfferingRef | null => {
+    if (selectedOffering) return { source: selectedOffering.source, id: selectedOffering.id, name: selectedOffering.name };
+    // Products may still be loading: keep the draft's product rather than dropping it.
+    const previous = initialReel?.offering;
+    return previous && offeringKey(previous.source, previous.id) === offeringSel ? previous : null;
+  };
 
   const previewReel: Reel = {
     id: editingId ?? 'reel-preview',
@@ -190,17 +214,20 @@ export function ReelCreator() {
   const handleBusinessChange = (id: string) => {
     setBusinessId(id);
     setActiveBusiness(id);
+    setPlaybookChoice('');
+    setReelTemplateId('');
+    setOfferingSel(null);
   };
 
   const handleGenerate = async (isRegenerate = false) => {
     if (generating) return;
     const clean = topic.trim();
-    if (!clean) {
-      setTopicError('Describe your Reel idea first.');
+    if (!hasStructure && !clean) {
+      setTopicError('Pick a Reel format or a product, or describe your Reel idea.');
       setStep(1);
       return;
     }
-    if (clean.length < 10) {
+    if (!hasStructure && clean.length < 10) {
       setTopicError('Add a little more detail. Use at least 10 characters.');
       setStep(1);
       return;
@@ -226,8 +253,12 @@ export function ReelCreator() {
         style,
         hashtagCount: settings.brand.hashtagCount,
         emojiUsage: settings.ai.emojiUsage,
+        playbookId: playbook?.id,
+        reelTemplateId: reelTemplate?.id,
+        offering: selectedOffering,
       });
       setTitle(result.title);
+      setTip(result.tip ?? '');
       setHook(result.hook);
       setHookOptions(result.hookOptions.length > 0 ? result.hookOptions : [result.hook]);
       setScenes(result.scenes);
@@ -332,7 +363,7 @@ export function ReelCreator() {
       id: editingId ?? uid('reel'),
       type: 'reel',
       businessId: business.id,
-      title: title.trim() || truncate(topic.trim() || 'Untitled Reel', 60),
+      title: title.trim() || truncate(topic.trim() || selectedOffering?.name || 'Untitled Reel', 60),
       topic: topic.trim(),
       category,
       duration,
@@ -346,6 +377,9 @@ export function ReelCreator() {
       cta: cta.trim(),
       media: media.map((item) => ({ ...item })),
       coverGradient,
+      playbookId: playbook?.id,
+      reelTemplateId: reelTemplate?.id,
+      offering: savedOfferingRef(),
       status: 'draft',
       scheduledAt: null,
       publishedAt: null,
@@ -641,7 +675,7 @@ export function ReelCreator() {
                   <div className="mb-5">
                     <span className="eyebrow">Step 1 of 4</span>
                     <h2 className="mt-2 text-xl font-extrabold tracking-tight text-ink">What is your Reel about?</h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">Choose the style and length. Luma will write a hook, scenes and a voiceover script for you.</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">Pick a proven Reel format and the product to show. Luma writes the hook, a shot list you can film on your phone, and the voiceover.</p>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -652,7 +686,51 @@ export function ReelCreator() {
                       </Select>
                     </div>
                     <div>
-                      <label htmlFor="reel-category" className="label">Reel category</label>
+                      <label htmlFor="reel-playbook" className="label">Content plan for</label>
+                      <Select
+                        id="reel-playbook"
+                        value={playbook?.id ?? ''}
+                        onChange={(event) => { setPlaybookChoice(event.target.value); setReelTemplateId(''); }}
+                        disabled={playbooks.length < 2}
+                      >
+                        {playbooks.map((item) => (
+                          <option key={item.id} value={item.id}>{item.name}{item.id === suggestedId ? ' (suggested)' : ''}</option>
+                        ))}
+                      </Select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <FormatGrid
+                        label="Reel format"
+                        hint="Formats that work for your kind of business. Tap again to clear it and write from your own idea."
+                        options={playbook?.reelTemplates ?? []}
+                        value={reelTemplate?.id ?? ''}
+                        onChange={setReelTemplateId}
+                        loading={playbooksLoading}
+                      />
+                      {reelTemplate && reelTemplate.beats.length > 0 && (
+                        <ol className="mt-2.5 flex flex-wrap gap-1.5" aria-label={`${reelTemplate.name} beats`}>
+                          {reelTemplate.beats.map((beat, index) => (
+                            <li key={beat} className="rounded-full bg-surface2 px-2.5 py-1 text-[11px] text-muted ring-1 ring-line">
+                              <span className="font-bold text-ink">{index + 1}.</span> {beat}
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <OfferingPicker
+                        offerings={offerings}
+                        loading={offeringsLoading}
+                        value={offeringSel}
+                        onChange={setOfferingSel}
+                        need="optional"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="reel-category" className="label">Library category</label>
                       <Select id="reel-category" value={category} onChange={(event) => setCategory(event.target.value)}>
                         {REEL_CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
                       </Select>
@@ -660,14 +738,16 @@ export function ReelCreator() {
 
                     <div className="sm:col-span-2">
                       <div className="flex items-center justify-between gap-2">
-                        <label htmlFor="reel-topic" className="label">Reel topic or idea <span className="text-rose-500">*</span></label>
+                        <label htmlFor="reel-topic" className="label">
+                          {hasStructure ? <>Extra details <span className="font-normal text-muted">(optional)</span></> : <>Reel topic or idea <span className="text-rose-500">*</span></>}
+                        </label>
                         <button type="button" onClick={() => { setTopic(sampleReelTopic(business.category)); setTopicError(''); }} className="mb-1.5 inline-flex items-center gap-1 rounded-md text-[11px] font-bold text-brand-600 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25 dark:text-brand-300">
                           <Wand2 className="h-3 w-3" aria-hidden="true" />Try an example
                         </button>
                       </div>
-                      <textarea id="reel-topic" value={topic} onChange={(event) => { setTopic(event.target.value); if (topicError) setTopicError(''); }} rows={3} maxLength={300} placeholder="e.g. A 30-second behind-the-scenes look at how we make our best-selling item" className={cn('input resize-y leading-relaxed', topicError && 'input-error')} aria-invalid={Boolean(topicError)} />
+                      <textarea id="reel-topic" value={topic} onChange={(event) => { setTopic(event.target.value); if (topicError) setTopicError(''); }} rows={3} maxLength={300} placeholder={hasStructure ? 'e.g. Show the new olive colour, mention it is back in stock' : 'e.g. A 30-second behind-the-scenes look at how we make our best-selling item'} className={cn('input resize-y leading-relaxed', topicError && 'input-error')} aria-invalid={Boolean(topicError)} />
                       <div className="mt-1.5 flex items-center justify-between gap-3">
-                        {topicError ? <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{topicError}</p> : <p className="text-xs text-muted">A clear idea gives you a sharper hook and script.</p>}
+                        {topicError ? <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{topicError}</p> : <p className="text-xs text-muted">{hasStructure ? 'Add offers, dates or anything to highlight. Luma only uses facts you give it.' : 'A clear idea gives you a sharper hook and script.'}</p>}
                         <span className="shrink-0 text-[11px] tabular-nums text-muted">{topic.length}/300</span>
                       </div>
                     </div>
@@ -749,6 +829,15 @@ export function ReelCreator() {
                         </Button>
                       </div>
 
+                      {tip && (
+                        <div className="flex gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4 dark:border-amber-500/25 dark:bg-amber-500/10" role="note">
+                          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                          <p className="text-[13px] leading-relaxed text-amber-950 dark:text-amber-50">
+                            <span className="font-bold">Filming tip: </span>{tip}
+                          </p>
+                        </div>
+                      )}
+
                       {/* Hooks */}
                       <section className="card p-5 sm:p-6" aria-label="Opening hooks">
                         <div className="mb-4 flex items-center gap-2">
@@ -807,7 +896,7 @@ export function ReelCreator() {
                                     <textarea id={`scene-voice-${scene.id}`} value={scene.voiceover} onChange={(event) => updateScene(index, { voiceover: event.target.value })} rows={3} maxLength={360} className="input resize-y py-2 text-[13px] leading-relaxed" placeholder="What the voiceover says in this scene" />
                                   </div>
                                   <div>
-                                    <label htmlFor={`scene-visual-${scene.id}`} className="label text-xs">Visual direction</label>
+                                    <label htmlFor={`scene-visual-${scene.id}`} className="label text-xs">Shot to film</label>
                                     <textarea id={`scene-visual-${scene.id}`} value={scene.visual} onChange={(event) => updateScene(index, { visual: event.target.value })} rows={3} maxLength={220} className="input resize-y py-2 text-[13px] leading-relaxed" placeholder="What the camera shows" />
                                   </div>
                                 </div>

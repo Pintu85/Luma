@@ -36,6 +36,9 @@ import { Select } from '@/components/ui/Select';
 import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { InstagramPreviewCard } from '@/components/creative/InstagramPreviewCard';
+import { FormatGrid, OfferingPicker } from '@/components/creative/BriefPicker';
+import { useOfferings, usePlaybooks } from '@/hooks/useBriefOptions';
+import { findPostType, offeringKey, offeringNeedFor } from '@/lib/playbooks';
 import {
   AUDIENCES,
   CATEGORIES,
@@ -66,7 +69,7 @@ import { publishToFacebook, scheduleFacebookPost } from '@/services/facebookApi'
 import { DestinationPicker, type PublishDestinationSelection } from '@/components/social/DestinationPicker';
 import { renderPostDesignToJpeg } from '@/lib/renderPostImage';
 import { useAppStore } from '@/store/useAppStore';
-import type { ContentPost, ContentStatus, DesignFont, Objective, PostDesign, PostTemplateId, TextAlign, Tone } from '@/types';
+import type { ContentPost, ContentStatus, DesignFont, Objective, OfferingRef, PostDesign, PostTemplateId, TextAlign, Tone } from '@/types';
 
 const STEPS = [
   { n: 1, label: 'Post details', icon: FileText },
@@ -110,6 +113,13 @@ export function PostCreator() {
   const [audience, setAudience] = useState(initialPost?.audience ?? fallbackBusiness?.targetAudience ?? AUDIENCES[0]);
   const [tone, setTone] = useState<Tone>(initialPost?.tone ?? settings.brand.defaultTone);
   const [objective, setObjective] = useState<Objective>(initialPost?.objective ?? settings.brand.defaultObjective);
+  const [playbookChoice, setPlaybookChoice] = useState(initialPost?.playbookId ?? '');
+  const [postTypeId, setPostTypeId] = useState(initialPost?.postTypeId ?? '');
+  const [offeringSel, setOfferingSel] = useState<string | null>(
+    initialPost?.offering ? offeringKey(initialPost.offering.source, initialPost.offering.id) : null,
+  );
+  const [offeringError, setOfferingError] = useState('');
+  const [tip, setTip] = useState('');
 
   const [captions, setCaptions] = useState<string[]>(initialPost ? [initialPost.caption] : []);
   const [hashtagPool, setHashtagPool] = useState<string[]>(initialPost?.hashtags ?? []);
@@ -143,6 +153,15 @@ export function PostCreator() {
   const designFileRef = useRef<HTMLInputElement>(null);
 
   const business = businesses.find((item) => item.id === businessId) ?? businesses[0];
+  const { playbooks, suggestedId, loading: playbooksLoading } = usePlaybooks(business?.id);
+  const { offerings, loading: offeringsLoading } = useOfferings(business?.id);
+
+  const resetBrief = () => {
+    setPlaybookChoice('');
+    setPostTypeId('');
+    setOfferingSel(null);
+    setOfferingError('');
+  };
 
   // Keep selected business & default audience in sync with the top-bar switcher for new posts.
   useEffect(() => {
@@ -150,6 +169,7 @@ export function PostCreator() {
     const next = businesses.find((item) => item.id === activeBusinessId);
     if (!next) return;
     setBusinessId(next.id);
+    resetBrief();
     if (next.targetAudience) setAudience(next.targetAudience);
   }, [activeBusinessId, businesses, businessId, editingId]);
 
@@ -164,9 +184,24 @@ export function PostCreator() {
   const credits = settings.ai.credits;
   const aiNotConfigured = authMode === 'api' && dataMode === 'real' && aiStatus !== null && !aiStatus.configured;
 
+  const playbook = playbooks.find((item) => item.id === (playbookChoice || suggestedId)) ?? playbooks[0];
+  const postType = findPostType(playbook, postTypeId);
+  const offeringNeed = offeringNeedFor(postType);
+  const selectedOffering =
+    offeringNeed === 'none' ? null : offerings.find((item) => offeringKey(item.source, item.id) === offeringSel) ?? null;
+  const hasStructure = Boolean(postType || selectedOffering);
+
+  const savedOfferingRef = (): OfferingRef | null => {
+    if (selectedOffering) return { source: selectedOffering.source, id: selectedOffering.id, name: selectedOffering.name };
+    // Products may still be loading: keep the draft's product rather than dropping it.
+    const previous = initialPost?.offering;
+    return previous && offeringNeed !== 'none' && offeringKey(previous.source, previous.id) === offeringSel ? previous : null;
+  };
+
   const handleBusinessChange = (id: string) => {
     setBusinessId(id);
     setActiveBusiness(id);
+    resetBrief();
     const next = businesses.find((item) => item.id === id);
     if (next) setAudience(next.targetAudience);
   };
@@ -174,12 +209,17 @@ export function PostCreator() {
   const handleGenerate = async (isRegenerate = false) => {
     if (generating) return;
     const clean = topic.trim();
-    if (!clean) {
-      setTopicError('Describe what you want to post about.');
+    if (offeringNeed === 'required' && !selectedOffering) {
+      setOfferingError(`Pick the product for this ${postType?.name.toLowerCase() ?? 'post'}.`);
       setStep(1);
       return;
     }
-    if (clean.length < 10) {
+    if (!hasStructure && !clean) {
+      setTopicError('Pick a post type or a product, or describe what you want to post about.');
+      setStep(1);
+      return;
+    }
+    if (!hasStructure && clean.length < 10) {
       setTopicError('Add a little more detail. Use at least 10 characters.');
       setStep(1);
       return;
@@ -193,6 +233,7 @@ export function PostCreator() {
       return;
     }
     setTopicError('');
+    setOfferingError('');
     setGenerating(true);
     setStep(2);
     setMaxStep((previous) => Math.max(previous, 2));
@@ -206,8 +247,12 @@ export function PostCreator() {
         objective,
         hashtagCount: settings.brand.hashtagCount,
         emojiUsage: settings.ai.emojiUsage,
+        playbookId: playbook?.id,
+        postTypeId: postType?.id,
+        offering: selectedOffering,
       });
       setCaptions(result.captions);
+      setTip(result.tip ?? '');
       setHashtagPool(result.hashtags);
       setHashtags(result.hashtags);
       setIdeas(result.ideas);
@@ -315,7 +360,7 @@ export function PostCreator() {
       id: editingId ?? uid('post'),
       type: 'post',
       businessId: business.id,
-      title: truncate(currentHeadline || topic.trim() || 'Untitled post', 60),
+      title: truncate(currentHeadline || topic.trim() || selectedOffering?.name || 'Untitled post', 60),
       topic: topic.trim(),
       category,
       audience,
@@ -326,6 +371,9 @@ export function PostCreator() {
       headline: currentHeadline,
       cta: currentCta,
       design: { ...design },
+      playbookId: playbook?.id,
+      postTypeId: postType?.id,
+      offering: savedOfferingRef(),
       status: 'draft',
       scheduledAt: null,
       publishedAt: null,
@@ -607,8 +655,8 @@ export function PostCreator() {
                 <section className="card p-5 sm:p-6" aria-label="Post details">
                   <div className="mb-5">
                     <span className="eyebrow">Step 1 of 4</span>
-                    <h2 className="mt-2 text-xl font-extrabold tracking-tight text-ink">What do you want to post about?</h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">Give Luma the idea. A little context helps the AI write copy that sounds like your brand.</p>
+                    <h2 className="mt-2 text-xl font-extrabold tracking-tight text-ink">What do you want to post?</h2>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">Pick a post type and the product to feature. Luma writes from your real product details and a content plan made for your kind of business.</p>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -619,15 +667,48 @@ export function PostCreator() {
                       </Select>
                     </div>
                     <div>
-                      <label htmlFor="post-category" className="label">Post category</label>
-                      <Select id="post-category" value={category} onChange={(event) => setCategory(event.target.value)}>
-                        {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
+                      <label htmlFor="post-playbook" className="label">Content plan for</label>
+                      <Select
+                        id="post-playbook"
+                        value={playbook?.id ?? ''}
+                        onChange={(event) => { setPlaybookChoice(event.target.value); setPostTypeId(''); }}
+                        disabled={playbooks.length < 2}
+                      >
+                        {playbooks.map((item) => (
+                          <option key={item.id} value={item.id}>{item.name}{item.id === suggestedId ? ' (suggested)' : ''}</option>
+                        ))}
                       </Select>
                     </div>
 
                     <div className="sm:col-span-2">
+                      <FormatGrid
+                        label="Post type"
+                        hint="Each type follows a proven structure. Tap again to clear it and write from your own idea."
+                        options={playbook?.postTypes ?? []}
+                        value={postType?.id ?? ''}
+                        onChange={(id) => { setPostTypeId(id); setOfferingError(''); }}
+                        loading={playbooksLoading}
+                      />
+                    </div>
+
+                    {offeringNeed !== 'none' && (
+                      <div className="sm:col-span-2">
+                        <OfferingPicker
+                          offerings={offerings}
+                          loading={offeringsLoading}
+                          value={offeringSel}
+                          onChange={(key) => { setOfferingSel(key); setOfferingError(''); }}
+                          need={offeringNeed}
+                          error={offeringError}
+                        />
+                      </div>
+                    )}
+
+                    <div className="sm:col-span-2">
                       <div className="flex items-center justify-between gap-2">
-                        <label htmlFor="post-topic" className="label">Post topic or description <span className="text-rose-500">*</span></label>
+                        <label htmlFor="post-topic" className="label">
+                          {hasStructure ? <>Extra details <span className="font-normal text-muted">(optional)</span></> : <>Post topic or description <span className="text-rose-500">*</span></>}
+                        </label>
                         <button
                           type="button"
                           onClick={() => { setTopic(sampleTopicForBusiness(business)); setTopicError(''); }}
@@ -643,12 +724,16 @@ export function PostCreator() {
                         onChange={(event) => { setTopic(event.target.value); if (topicError) setTopicError(''); }}
                         rows={3}
                         maxLength={300}
-                        placeholder="e.g. Our new spring bouquet collection is here, with same-day delivery"
+                        placeholder={hasStructure ? 'e.g. Launching this Friday, only 40 pieces, free shipping above ₹999' : 'e.g. Our new spring bouquet collection is here, with same-day delivery'}
                         className={cn('input resize-y leading-relaxed', topicError && 'input-error')}
                         aria-invalid={Boolean(topicError)}
                       />
                       <div className="mt-1.5 flex items-center justify-between gap-3">
-                        {topicError ? <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{topicError}</p> : <p className="text-xs text-muted">Be specific: what is new, and why should people care?</p>}
+                        {topicError ? (
+                          <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{topicError}</p>
+                        ) : (
+                          <p className="text-xs text-muted">{hasStructure ? 'Add offers, dates or anything to highlight. Luma only uses facts you give it.' : 'Be specific: what is new, and why should people care?'}</p>
+                        )}
                         <span className="shrink-0 text-[11px] tabular-nums text-muted">{topic.length}/300</span>
                       </div>
                     </div>
@@ -663,6 +748,12 @@ export function PostCreator() {
                       <label htmlFor="post-tone" className="label">Tone</label>
                       <Select id="post-tone" value={tone} onChange={(event) => setTone(event.target.value as Tone)}>
                         {TONES.map((item) => <option key={item} value={item}>{item}</option>)}
+                      </Select>
+                    </div>
+                    <div>
+                      <label htmlFor="post-category" className="label">Library category</label>
+                      <Select id="post-category" value={category} onChange={(event) => setCategory(event.target.value)}>
+                        {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
                       </Select>
                     </div>
                     <div className="sm:col-span-2">
@@ -744,6 +835,15 @@ export function PostCreator() {
                         </Button>
                       </div>
 
+                      {tip && (
+                        <div className="flex gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4 dark:border-amber-500/25 dark:bg-amber-500/10" role="note">
+                          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                          <p className="text-[13px] leading-relaxed text-amber-950 dark:text-amber-50">
+                            <span className="font-bold">Why this works: </span>{tip}
+                          </p>
+                        </div>
+                      )}
+
                       {/* Captions */}
                       <section className="card p-5 sm:p-6" aria-label="Caption options">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -777,7 +877,7 @@ export function PostCreator() {
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Option {index + 1}{selected ? ' · Selected' : ''}</span>
-                                  <span className="block text-[13.5px] leading-relaxed text-ink">{caption}</span>
+                                  <span className="block whitespace-pre-line text-[13.5px] leading-relaxed text-ink">{caption}</span>
                                 </span>
                               </button>
                             );

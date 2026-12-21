@@ -42,6 +42,53 @@ export interface Product {
   updatedAt: string;
 }
 
+/** Where a featured product comes from: the Luma catalogue, or a synced Shopify store. */
+export type OfferingSource = 'product' | 'shopify';
+
+/** A product or service the AI can feature, normalised across sources. */
+export interface Offering {
+  source: OfferingSource;
+  id: ID;
+  name: string;
+  category: string;
+  description: string;
+  price: number | null;
+  currency: string;
+  imageUrl: string;
+}
+
+/** What a saved post or Reel remembers about its featured product. */
+export interface OfferingRef {
+  source: OfferingSource;
+  id: ID;
+  name: string;
+}
+
+export type OfferingNeed = 'required' | 'optional' | 'none';
+
+export interface PlaybookPostType {
+  id: string;
+  name: string;
+  description: string;
+  offering: OfferingNeed;
+}
+
+export interface PlaybookReelTemplate {
+  id: string;
+  name: string;
+  description: string;
+  beats: string[];
+}
+
+/** Content strategy for one business type: the post types and Reel formats that work for it. */
+export interface Playbook {
+  id: string;
+  name: string;
+  description: string;
+  postTypes: PlaybookPostType[];
+  reelTemplates: PlaybookReelTemplate[];
+}
+
 export interface PostDesign {
   templateId: PostTemplateId;
   format: AspectRatio;
@@ -71,6 +118,9 @@ export interface ContentPost {
   headline: string;
   cta: string;
   design: PostDesign;
+  playbookId?: string;
+  postTypeId?: string;
+  offering?: OfferingRef | null;
   status: ContentStatus;
   scheduledAt: string | null;
   publishedAt: string | null;
@@ -113,6 +163,9 @@ export interface Reel {
   cta: string;
   media: ReelMedia[];
   coverGradient: string;
+  playbookId?: string;
+  reelTemplateId?: string;
+  offering?: OfferingRef | null;
   status: ContentStatus;
   scheduledAt: string | null;
   publishedAt: string | null;
@@ -190,6 +243,9 @@ export interface PostBrief {
   objective: Objective;
   hashtagCount?: number;
   emojiUsage?: boolean;
+  playbookId?: string;
+  postTypeId?: string;
+  offering?: Offering | null;
 }
 
 export interface GeneratedPostCopy {
@@ -198,6 +254,8 @@ export interface GeneratedPostCopy {
   ideas: string[];
   headlines: string[];
   ctas: string[];
+  /** Why the post should work, plus one practical tip. */
+  tip?: string;
 }
 
 export interface ReelBrief {
@@ -208,6 +266,9 @@ export interface ReelBrief {
   style: ReelStyle;
   hashtagCount?: number;
   emojiUsage?: boolean;
+  playbookId?: string;
+  reelTemplateId?: string;
+  offering?: Offering | null;
 }
 
 export interface GeneratedReel {
@@ -220,6 +281,8 @@ export interface GeneratedReel {
   hashtags: string[];
   music: string;
   cta: string;
+  /** The single most important filming tip. */
+  tip?: string;
 }
 
 export interface ChatMessage {

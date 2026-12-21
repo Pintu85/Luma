@@ -53,7 +53,7 @@ export function InstagramPreviewCard({
         <p className="mt-2.5 text-[13px] font-bold text-ink">
           {likes.toLocaleString('en-IN')} likes
         </p>
-        <p className="mt-1 break-words text-[13px] leading-relaxed text-ink">
+        <p className="mt-1 whitespace-pre-line break-words text-[13px] leading-relaxed text-ink">
           <span className="mr-1.5 font-bold">{handle}</span>
           {caption || 'Your caption will appear here after you generate copy with AI.'}
         </p>

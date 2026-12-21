@@ -119,8 +119,13 @@ function buildHashtags(business: Business, category: string, vars: Record<string
   return output;
 }
 
+/** Notes may be empty when a product or format was picked; the product name is the next best topic. */
+function topicFor(brief: { topic: string; offering?: { name: string } | null }): string {
+  return brief.topic.trim() || brief.offering?.name || '';
+}
+
 function buildPostCopySync(brief: PostBrief): GeneratedPostCopy {
-  const vars = baseVars(brief.business, brief.topic, brief.category, brief.audience);
+  const vars = baseVars(brief.business, topicFor(brief), brief.category, brief.audience);
   const openerPool = (T.captionOpeners[brief.tone] ?? T.captionOpeners.Friendly) as string[];
   const bodyPool = T.captionBodies as string[];
   const closerPool = (T.captionClosers[brief.objective] ?? T.captionClosers.Engagement) as string[];
@@ -153,7 +158,7 @@ function buildPostCopySync(brief: PostBrief): GeneratedPostCopy {
 
 function buildReelSync(brief: ReelBrief): GeneratedReel {
   const vars = {
-    ...baseVars(brief.business, brief.topic, brief.category, brief.business.targetAudience),
+    ...baseVars(brief.business, topicFor(brief), brief.category, brief.business.targetAudience),
     duration: String(brief.duration),
     style: brief.style,
     styleLower: brief.style.toLowerCase(),

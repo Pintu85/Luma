@@ -26,10 +26,18 @@ export async function loginWithApi(email: string, password: string): Promise<Api
   });
 }
 
-export async function registerWithApi(fullName: string, email: string, password: string): Promise<ApiSession> {
+export interface RegisterInput {
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string;
+  acceptTerms: boolean;
+}
+
+export async function registerWithApi(input: RegisterInput): Promise<ApiSession> {
   return apiRequest<AuthResponse>('/api/auth/register', {
     method: 'POST',
-    body: { fullName, email, password },
+    body: input,
   });
 }
 

@@ -38,7 +38,15 @@ async function adminRequest<T>(path: string, options: { method?: string; body?: 
 }
 
 export interface AdminOverview { users: number; businesses: number; products: number; content: number; aiRequests: number; aiFailures: number }
-export interface AdminUser { id: string; email: string; fullName: string; credits: number; businesses: number; isAdmin: boolean }
+export interface AdminUser {
+  id: string; email: string; fullName: string; phone?: string | null; credits: number; businesses: number;
+  isAdmin: boolean; disabled: boolean; createdAtUtc: string; termsAcceptedAtUtc?: string | null;
+}
+
+export interface SaveAdminUser {
+  fullName?: string; email?: string; phone?: string; password?: string;
+  isAdmin?: boolean; disabled?: boolean; creditAdjustment?: number;
+}
 export interface AdminUsage {
   id: string; userId: string; operation: string; provider: string; model?: string; status: string; createdAtUtc: string; errorMessage?: string;
 }
@@ -74,3 +82,7 @@ export const fetchAdminIntegrations = () => adminRequest<AdminIntegration[]>('/a
 /** A non-empty value replaces the setting; an empty string removes the admin override. */
 export const saveAdminIntegration = (key: string, values: Record<string, string>) =>
   adminRequest<AdminIntegration>(`/api/admin/integrations/${encodeURIComponent(key)}`, { method: 'PUT', body: { values } });
+
+export const createAdminUser = (input: SaveAdminUser) => adminRequest<AdminUser>('/api/admin/users', { method: 'POST', body: input });
+export const updateAdminUser = (id: string, input: SaveAdminUser) =>
+  adminRequest<AdminUser>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'PUT', body: input });

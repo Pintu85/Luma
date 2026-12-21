@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Download, Image as ImageIcon, Loader2, Palette, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import {
+  Download, Image as ImageIcon, Loader2, Move, Palette as PaletteIcon, RotateCcw, Scissors, Sparkles, Type, Wand2,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
@@ -7,70 +10,159 @@ import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { useAppStore } from '@/store/useAppStore';
 import { readApiSession } from '@/services/authService';
 import { fetchProducts } from '@/services/productApi';
+import { removeBackground } from '@/services/backgroundRemovalApi';
+import { API_BASE_URL } from '@/services/apiClient';
 import { readStorage } from '@/services/storageService';
+import { formatProductPrice, loadProductPhotoDataUrl } from '@/lib/productPhoto';
+import { brandPalette, PRESET_PALETTES } from '@/lib/creative/palettes';
+import type { Palette } from '@/lib/creative/palettes';
+import { drawCreative, FONT_PAIRS, FORMATS, loadCreativeFonts, TEMPLATES, templateById } from '@/lib/creative/render';
+import type { FormatId, Shape, Spec } from '@/lib/creative/render';
+import { cn } from '@/lib/utils';
 import type { Product } from '@/types';
 
-const TEMPLATES = [
-  { id: 'centered', label: 'Centered product' },
-  { id: 'split', label: 'Product left, text right' },
-  { id: 'banner', label: 'Hero banner' },
-] as const;
+type Tab = 'content' | 'style' | 'photo';
 
-type TemplateId = (typeof TEMPLATES)[number]['id'];
+const SHAPES: Array<{ id: Shape; label: string }> = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'rounded', label: 'Rounded' },
+  { id: 'arch', label: 'Arch' },
+  { id: 'circle', label: 'Circle' },
+  { id: 'square', label: 'Square' },
+];
 
-const SIZES = [1080, 720] as const;
+const CTA_IDEAS = ['Shop now', 'Order today', 'Book now', 'Learn more', 'Get yours'];
 
-async function loadImage(src: string): Promise<HTMLImageElement> {
-  if (src.startsWith('data:')) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Could not load the image.'));
-      img.src = src;
-    });
-  }
-  const response = await fetch(src, { mode: 'cors' });
-  if (!response.ok) throw new Error('Could not load the image.');
-  const blob = await response.blob();
-  const objectUrl = URL.createObjectURL(blob);
+function toImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(img);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('Could not load the image.'));
-    };
-    img.src = objectUrl;
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('That photo could not be read.'));
+    el.src = src;
   });
+}
+
+function Segmented<T extends string>({ value, options, onChange, label }: {
+  value: T; options: Array<{ id: T; label: string }>; onChange: (id: T) => void; label: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-xl bg-surface2 p-1">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          role="radio"
+          aria-checked={value === option.id}
+          onClick={() => onChange(option.id)}
+          className={cn('flex-1 rounded-lg px-2 py-1.5 text-xs font-bold transition', value === option.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 text-[13px] font-semibold text-ink">
+      {children}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={cn('relative h-6 w-11 rounded-full transition', checked ? 'bg-brand-500' : 'bg-line')}
+      >
+        <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', checked ? 'left-[22px]' : 'left-0.5')} />
+      </button>
+    </label>
+  );
+}
+
+function Thumb({ templateId, spec, active, onPick }: { templateId: string; spec: Spec; active: boolean; onPick: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const template = templateById(templateId);
+  const tw = 260;
+  const th = Math.round((tw * spec.h) / spec.w);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    canvas.width = tw;
+    canvas.height = th;
+    ctx.save();
+    ctx.scale(tw / spec.w, th / spec.h);
+    drawCreative(ctx, template, { ...spec, placeholder: false });
+    ctx.restore();
+  }, [spec, template, tw, th]);
+
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={active}
+      aria-label={`Use the ${template.label} template`}
+      className={cn('group shrink-0 text-left transition', active ? '' : 'opacity-90 hover:opacity-100')}
+    >
+      <span className={cn('block overflow-hidden rounded-xl border-2 bg-surface2 shadow-sm transition group-hover:-translate-y-0.5', active ? 'border-brand-500 ring-4 ring-brand-500/15' : 'border-transparent')}>
+        <canvas ref={ref} style={{ height: 150, width: Math.round((150 * spec.w) / spec.h) }} className="block" />
+      </span>
+      <span className={cn('mt-1.5 block text-center text-[11.5px] font-bold', active ? 'text-brand-600 dark:text-brand-300' : 'text-muted')}>{template.label}</span>
+    </button>
+  );
 }
 
 export function CreativeStudio() {
   const businesses = useAppStore((state) => state.businesses);
   const activeBusinessId = useAppStore((state) => state.activeBusinessId);
   const authMode = useAppStore((state) => state.authMode);
+  const toast = useAppStore((state) => state.toast);
   const business = businesses.find((item) => item.id === activeBusinessId) ?? businesses[0];
-  const [products, setProducts] = useState<Product[]>([]);
+  const apiMode = authMode === 'api';
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [template, setTemplate] = useState<TemplateId>('centered');
-  const [size, setSize] = useState<number>(1080);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [product, setProduct] = useState<Product | null>(null);
+  const [tab, setTab] = useState<Tab>('content');
+
+  const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
+  const [formatId, setFormatId] = useState<FormatId>('square');
+  const [paletteId, setPaletteId] = useState('brand');
+  const [fontId, setFontId] = useState('modern');
+  const [shape, setShape] = useState<Shape>('auto');
+  const [showLogo, setShowLogo] = useState(true);
+  const [shadow, setShadow] = useState(true);
+
   const [headline, setHeadline] = useState('Fresh picks for you');
   const [subline, setSubline] = useState('Handcrafted with care');
   const [price, setPrice] = useState('');
+  const [oldPrice, setOldPrice] = useState('');
+  const [badge, setBadge] = useState('');
   const [cta, setCta] = useState('Shop now');
-  const [background, setBackground] = useState('#f5f0ff');
-  const [accent, setAccent] = useState('#6d4aff');
-  const [product, setProduct] = useState<Product | null>(null);
-  const [imageUrl, setImageUrl] = useState('');
-  const [rendering, setRendering] = useState(false);
+
+  const [photoSrc, setPhotoSrc] = useState('');
+  const [cutoutSrc, setCutoutSrc] = useState('');
+  const [useCutout, setUseCutout] = useState(true);
+  const [photoEl, setPhotoEl] = useState<HTMLImageElement | null>(null);
+  const [logoEl, setLogoEl] = useState<HTMLImageElement | null>(null);
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [cutting, setCutting] = useState(false);
   const [error, setError] = useState('');
   const [stockOpen, setStockOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [dx, setDx] = useState(0);
+  const [dy, setDy] = useState(0);
+  const [fontsReady, setFontsReady] = useState(false);
 
-  const apiMode = authMode === 'api';
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [stageW, setStageW] = useState(640);
+
+  const format = FORMATS.find((item) => item.id === formatId) ?? FORMATS[0];
   const activeProducts = products.filter((item) => item.businessId === business?.id);
+
+  /* ---- data ---- */
+  useEffect(() => { void loadCreativeFonts().then(() => setFontsReady(true)); }, []);
 
   useEffect(() => {
     if (!business) return;
@@ -78,285 +170,426 @@ export function CreativeStudio() {
     const session = readApiSession();
     if (apiMode && session) {
       fetchProducts(session.token, business.id)
-        .then((items) => {
-          if (!cancelled) setProducts(items);
-        })
-        .catch(() => {
-          if (!cancelled) setProducts([]);
-        });
+        .then((items) => { if (!cancelled) setProducts(items); })
+        .catch(() => { if (!cancelled) setProducts([]); });
     } else {
       setProducts(readStorage<Product[]>(`products:${business.id}`, []));
     }
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [business, apiMode]);
 
+  // The business logo, when it can be read.
   useEffect(() => {
-    if (activeProducts.length > 0 && !product && !imageUrl) {
-      setProduct(activeProducts[0]);
-      setImageUrl(activeProducts[0].imageUrl);
-    }
-  }, [activeProducts, product, imageUrl]);
+    let cancelled = false;
+    setLogoEl(null);
+    if (!business?.logoUrl) return;
+    loadProductPhotoDataUrl(business.logoUrl).then(toImage).then((el) => { if (!cancelled) setLogoEl(el); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [business?.logoUrl]);
 
-  const handleImageUpload = (file: File | undefined) => {
+  const activeSrc = useCutout && cutoutSrc ? cutoutSrc : photoSrc;
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeSrc) { setPhotoEl(null); return; }
+    toImage(activeSrc).then((el) => { if (!cancelled) setPhotoEl(el); }).catch(() => { if (!cancelled) setError('That photo could not be read.'); });
+    return () => { cancelled = true; };
+  }, [activeSrc]);
+
+  const loadPhoto = useCallback(async (url: string) => {
+    setCutoutSrc('');
+    setDx(0); setDy(0); setZoom(1);
+    setError('');
+    if (!url) { setPhotoSrc(''); return; }
+    setPhotoLoading(true);
+    try {
+      setPhotoSrc(await loadProductPhotoDataUrl(url));
+    } catch (err) {
+      setPhotoSrc('');
+      setError(err instanceof Error ? err.message : 'That photo could not be loaded.');
+    } finally {
+      setPhotoLoading(false);
+    }
+  }, []);
+
+  const selectProduct = (selected: Product | null) => {
+    setProduct(selected);
+    if (!selected) return;
+    setHeadline(selected.name.slice(0, 60));
+    setPrice(formatProductPrice(selected.price, selected.currency));
+    const blurb = selected.description?.trim().split(/(?<=[.!?])\s/)[0] ?? '';
+    if (blurb) setSubline(blurb.slice(0, 90));
+    void loadPhoto(selected.imageUrl);
+  };
+
+  const handleUpload = (file: File | undefined) => {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setImageUrl(String(reader.result));
+    reader.onload = () => void loadPhoto(String(reader.result));
     reader.readAsDataURL(file);
   };
 
-  const renderCanvas = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    setRendering(true);
+  const cutOut = async () => {
+    if (!photoSrc) return;
+    setCutting(true);
     setError('');
     try {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas is not supported in this browser.');
-      canvas.width = size;
-      canvas.height = size;
-      const s = size;
-
-      // Background
-      ctx.fillStyle = background;
-      ctx.fillRect(0, 0, s, s);
-
-      // Accent stripe
-      ctx.fillStyle = accent;
-      ctx.fillRect(0, 0, s, s * 0.06);
-
-      let img: HTMLImageElement | null = null;
-      if (imageUrl) {
-        try {
-          img = await loadImage(imageUrl);
-        } catch {
-          img = null;
-        }
-      }
-
-      const drawText = (text: string, x: number, y: number, sizePx: number, color: string, weight = '700', align: CanvasTextAlign = 'left') => {
-        ctx.fillStyle = color;
-        ctx.font = `${weight} ${sizePx}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-        ctx.textAlign = align;
-        ctx.textBaseline = 'top';
-        ctx.fillText(text, x, y);
-      };
-
-      if (template === 'centered') {
-        if (img) {
-          const maxW = s * 0.55;
-          const ratio = Math.min(maxW / img.width, maxW / img.height);
-          const w = img.width * ratio;
-          const h = img.height * ratio;
-          ctx.drawImage(img, (s - w) / 2, s * 0.22, w, h);
-        }
-        drawText(headline, s / 2, s * 0.08, s * 0.06, '#1f1b3a', '800', 'center');
-        drawText(subline, s / 2, s * 0.15, s * 0.032, '#5b5575', '500', 'center');
-        if (price) drawText(price, s / 2, s * 0.82, s * 0.07, accent, '800', 'center');
-        if (cta) {
-          const ctaW = s * 0.32;
-          const ctaH = s * 0.07;
-          const ctaX = (s - ctaW) / 2;
-          const ctaY = s * 0.9;
-          ctx.fillStyle = accent;
-          ctx.beginPath();
-          ctx.roundRect(ctaX, ctaY, ctaW, ctaH, ctaH / 2);
-          ctx.fill();
-          drawText(cta, s / 2, ctaY + ctaH * 0.22, s * 0.03, '#ffffff', '700', 'center');
-        }
-      } else if (template === 'split') {
-        // left product
-        const leftW = s * 0.48;
-        if (img) {
-          const ratio = Math.min(leftW / img.width, (s * 0.7) / img.height);
-          const w = img.width * ratio;
-          const h = img.height * ratio;
-          ctx.drawImage(img, (leftW - w) / 2, (s - h) / 2, w, h);
-        }
-        // right text
-        const rx = leftW + s * 0.06;
-        drawText(headline, rx, s * 0.18, s * 0.055, '#1f1b3a', '800');
-        drawText(subline, rx, s * 0.26, s * 0.03, '#5b5575', '500');
-        if (price) drawText(price, rx, s * 0.42, s * 0.07, accent, '800');
-        if (cta) {
-          const ctaW = s * 0.26;
-          const ctaH = s * 0.06;
-          ctx.fillStyle = accent;
-          ctx.beginPath();
-          ctx.roundRect(rx, s * 0.55, ctaW, ctaH, ctaH / 2);
-          ctx.fill();
-          drawText(cta, rx + ctaW / 2, s * 0.55 + ctaH * 0.22, s * 0.026, '#ffffff', '700', 'center');
-        }
-      } else {
-        // banner: product right, headline left big
-        if (img) {
-          const maxH = s * 0.7;
-          const ratio = Math.min((s * 0.42) / img.width, maxH / img.height);
-          const w = img.width * ratio;
-          const h = img.height * ratio;
-          ctx.drawImage(img, s * 0.55, (s - h) / 2, w, h);
-        }
-        drawText(headline, s * 0.06, s * 0.2, s * 0.07, '#1f1b3a', '800');
-        drawText(subline, s * 0.06, s * 0.3, s * 0.032, '#5b5575', '500');
-        if (price) drawText(price, s * 0.06, s * 0.42, s * 0.08, accent, '800');
-        if (cta) {
-          const ctaW = s * 0.24;
-          const ctaH = s * 0.06;
-          ctx.fillStyle = accent;
-          ctx.beginPath();
-          ctx.roundRect(s * 0.06, s * 0.56, ctaW, ctaH, ctaH / 2);
-          ctx.fill();
-          drawText(cta, s * 0.06 + ctaW / 2, s * 0.56 + ctaH * 0.22, s * 0.026, '#ffffff', '700', 'center');
-        }
-      }
-
-      // Watermark
-      drawText('luma.', s * 0.04, s * 0.96, s * 0.024, 'rgba(31,27,58,0.45)', '600');
+      const blob = await (await fetch(photoSrc)).blob();
+      const url = await removeBackground(new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }));
+      const absolute = url.startsWith('/') ? `${API_BASE_URL}${url}` : url;
+      setCutoutSrc(await loadProductPhotoDataUrl(absolute));
+      setUseCutout(true);
+      toast('Background removed.', 'success');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not render the creative.');
+      setError(err instanceof Error ? err.message : 'Could not remove the background.');
     } finally {
-      setRendering(false);
+      setCutting(false);
     }
   };
 
-  useEffect(() => {
-    void renderCanvas();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  /* ---- spec ---- */
+  const palettes = useMemo<Palette[]>(() => {
+    const own = brandPalette(business?.brandColors);
+    return own ? [own, ...PRESET_PALETTES] : PRESET_PALETTES;
+  }, [business?.brandColors]);
+  const palette = palettes.find((p) => p.id === paletteId) ?? palettes[0];
+  const font = FONT_PAIRS.find((f) => f.id === fontId) ?? FONT_PAIRS[0];
+  const isCutout = Boolean(useCutout && cutoutSrc);
 
-  const handleDownload = () => {
+  const spec = useMemo<Spec>(() => ({
+    w: format.w, h: format.h, palette, font, headline, subline, price, oldPrice, badge, cta,
+    brandName: business?.name ?? '', photo: photoEl, logo: logoEl, showLogo, shape, zoom, dx, dy, shadow, cutout: isCutout, placeholder: true,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [format, palette, font, headline, subline, price, oldPrice, badge, cta, business?.name, photoEl, logoEl, showLogo, shape, zoom, dx, dy, shadow, isCutout, fontsReady]);
+
+  const template = templateById(templateId);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const link = document.createElement('a');
-    link.download = `luma-creative-${template}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    canvas.width = spec.w;
+    canvas.height = spec.h;
+    drawCreative(ctx, template, spec);
+  }, [spec, template]);
+
+  /* ---- stage sizing ---- */
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setStageW(el.clientWidth));
+    observer.observe(el);
+    setStageW(el.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+  const availH = typeof window === 'undefined' ? 700 : Math.min(window.innerHeight * 0.68, 820);
+  const scale = Math.min((stageW - 32) / format.w, availH / format.h);
+  const shownW = Math.max(160, Math.floor(format.w * scale));
+  const shownH = Math.floor((shownW * format.h) / format.w);
+
+  /* ---- drag to reposition ---- */
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const onDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!photoEl) return;
+    drag.current = { x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
+  const onMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!drag.current) return;
+    const ddx = event.clientX - drag.current.x;
+    const ddy = event.clientY - drag.current.y;
+    drag.current = { x: event.clientX, y: event.clientY };
+    setDx((v) => Math.max(-1, Math.min(1, v + ddx / (shownW * 0.3))));
+    setDy((v) => Math.max(-1, Math.min(1, v + ddy / (shownH * 0.3))));
+  };
+  const onUp = () => { drag.current = null; };
+
+  /* ---- export ---- */
+  const download = (type: 'png' | 'jpg') => {
+    const off = document.createElement('canvas');
+    off.width = spec.w;
+    off.height = spec.h;
+    const ctx = off.getContext('2d');
+    if (!ctx) return;
+    drawCreative(ctx, template, { ...spec, placeholder: false });
+    const slug = (business?.name ?? 'luma').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    off.toBlob((blob) => {
+      if (!blob) { toast('Could not export the image.', 'error'); return; }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${slug}-${template.id}-${format.id}.${type}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, type === 'png' ? 'image/png' : 'image/jpeg', 0.93);
+  };
+
+  const ideas = useMemo(() => {
+    const name = (product?.name ?? headline).trim();
+    if (!name) return [];
+    return [`Meet ${name}`, `New: ${name}`, `${name}, made for you`, 'Back in stock', 'Limited drop'].map((s) => s.slice(0, 60));
+  }, [product, headline]);
+
+  const resetPhotoPosition = () => { setDx(0); setDy(0); setZoom(1); };
+
+  const tabs: Array<{ id: Tab; label: string; icon: typeof Type }> = [
+    { id: 'content', label: 'Content', icon: Type },
+    { id: 'style', label: 'Style', icon: PaletteIcon },
+    { id: 'photo', label: 'Photo', icon: ImageIcon },
+  ];
 
   return (
     <div>
       <PageHeader
         eyebrow="Creative Studio"
-        icon={Palette}
-        title="Canvas creative templates"
-        description="Compose Instagram-ready creatives from your product images. Pick a template, edit the text, and download a PNG."
+        icon={Wand2}
+        title="Design a post in seconds"
+        description="Pick a template, drop in your product, and it picks up your brand colours automatically. Export for Instagram, Stories or your shop."
       />
 
-      <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
-        <section className="card space-y-4 p-5 sm:p-6">
-          <div>
-            <label className="label">Product</label>
-            <Select
-              value={product?.id ?? ''}
-              onChange={(event) => {
-                const selected = activeProducts.find((item) => item.id === event.target.value) ?? null;
-                setProduct(selected);
-                if (selected) setImageUrl(selected.imageUrl);
-              }}
+      <div className="grid gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
+        {/* Controls */}
+        <section className="card self-start p-0">
+          <div role="tablist" aria-label="Design controls" className="flex gap-1 border-b border-line p-2">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                onClick={() => setTab(item.id)}
+                className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold transition', tab === item.id ? 'bg-brand-500 text-white shadow-sm' : 'text-muted hover:bg-surface2 hover:text-ink')}
+              >
+                <item.icon className="h-4 w-4" aria-hidden="true" />{item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-4 p-5">
+            {tab === 'content' && (
+              <>
+                <div>
+                  <label className="label" htmlFor="cs-product">Product</label>
+                  <Select
+                    id="cs-product"
+                    value={product?.id ?? ''}
+                    onChange={(event) => selectProduct(activeProducts.find((item) => item.id === event.target.value) ?? null)}
+                  >
+                    <option value="">Start from scratch</option>
+                    {activeProducts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </Select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="cs-headline">Headline</label>
+                  <input id="cs-headline" className="input" value={headline} onChange={(e) => setHeadline(e.target.value)} maxLength={60} />
+                  {ideas.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Headline ideas">
+                      {ideas.map((idea) => (
+                        <button key={idea} type="button" onClick={() => setHeadline(idea)} className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted transition hover:border-brand-300 hover:text-ink">{idea}</button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className="label" htmlFor="cs-subline">Supporting line</label>
+                  <input id="cs-subline" className="input" value={subline} onChange={(e) => setSubline(e.target.value)} maxLength={90} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label" htmlFor="cs-price">Price</label>
+                    <input id="cs-price" className="input" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="₹1,499" maxLength={20} />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="cs-old">Was <span className="font-normal text-muted">(optional)</span></label>
+                    <input id="cs-old" className="input" value={oldPrice} onChange={(e) => setOldPrice(e.target.value)} placeholder="₹1,999" maxLength={20} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label" htmlFor="cs-badge">Badge <span className="font-normal text-muted">(optional)</span></label>
+                    <input id="cs-badge" className="input" value={badge} onChange={(e) => setBadge(e.target.value)} placeholder="NEW, 30% OFF…" maxLength={16} />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="cs-cta">Button</label>
+                    <input id="cs-cta" className="input" value={cta} onChange={(e) => setCta(e.target.value)} maxLength={24} />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5" aria-label="Button ideas">
+                  {CTA_IDEAS.map((idea) => (
+                    <button key={idea} type="button" onClick={() => setCta(idea)} className={cn('rounded-full border px-2.5 py-1 text-[11px] font-semibold transition', cta === idea ? 'border-brand-400 bg-brand-500/10 text-brand-700 dark:text-brand-200' : 'border-line text-muted hover:border-brand-300 hover:text-ink')}>{idea}</button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {tab === 'style' && (
+              <>
+                <div>
+                  <span className="label">Colours</span>
+                  <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Colour palette">
+                    {palettes.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={palette.id === p.id}
+                        title={p.name}
+                        onClick={() => setPaletteId(p.id)}
+                        className={cn('relative h-10 w-10 overflow-hidden rounded-full border-2 transition', palette.id === p.id ? 'scale-110 border-ink' : 'border-transparent hover:scale-105')}
+                        style={{ background: `linear-gradient(135deg, ${p.accent} 50%, ${p.accent2} 50%)` }}
+                      >
+                        <span className="sr-only">{p.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="help mt-2">{palette.id === 'brand' ? 'From your business profile.' : palette.name}</p>
+                </div>
+
+                <div>
+                  <span className="label">Fonts</span>
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Font pairing">
+                    {FONT_PAIRS.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={font.id === f.id}
+                        onClick={() => setFontId(f.id)}
+                        className={cn('rounded-xl border px-3 py-2.5 text-left transition', font.id === f.id ? 'border-brand-400 bg-brand-500/10' : 'border-line hover:border-brand-200')}
+                      >
+                        <span className="block text-xl leading-none text-ink" style={{ fontFamily: `${f.display}, serif`, fontWeight: Number(f.displayWeight), textTransform: f.upper ? 'uppercase' : undefined }}>Aa</span>
+                        <span className="mt-1 block text-[11px] font-bold text-muted">{f.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="label">Photo shape</span>
+                  <Segmented label="Photo shape" value={shape} options={SHAPES} onChange={setShape} />
+                </div>
+
+                <div className="space-y-3 rounded-xl bg-surface2 p-3.5">
+                  <Toggle checked={showLogo} onChange={setShowLogo}>Show my logo and name</Toggle>
+                  <Toggle checked={shadow} onChange={setShadow}>Soft shadow</Toggle>
+                </div>
+              </>
+            )}
+
+            {tab === 'photo' && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="btn-secondary flex h-10 cursor-pointer items-center justify-center gap-2 px-3 text-[13px]">
+                    <ImageIcon className="h-4 w-4" aria-hidden="true" />Upload
+                    <input type="file" accept="image/*" className="sr-only" onChange={(e) => { handleUpload(e.target.files?.[0]); e.target.value = ''; }} />
+                  </label>
+                  <Button variant="secondary" size="md" onClick={() => setStockOpen(true)}>
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />Stock photos
+                  </Button>
+                </div>
+
+                <div className="rounded-xl border border-line p-3.5">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-300"><Scissors className="h-4 w-4" aria-hidden="true" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-bold text-ink">Remove background</p>
+                      <p className="text-xs leading-relaxed text-muted">Cuts your product out so it floats on the design. Works best on a plain backdrop.</p>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => void cutOut()} loading={cutting} disabled={!photoSrc || cutting}>
+                          {cutoutSrc ? 'Redo cut-out' : 'Cut out product'}
+                        </Button>
+                        {cutoutSrc && <Toggle checked={useCutout} onChange={setUseCutout}><span className="mr-2 text-xs">Use it</span></Toggle>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="label !mb-0" htmlFor="cs-zoom">Zoom</label>
+                    <button type="button" onClick={resetPhotoPosition} className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-ink"><RotateCcw className="h-3 w-3" aria-hidden="true" />Reset</button>
+                  </div>
+                  <input id="cs-zoom" type="range" min={1} max={2.5} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="mt-2 w-full accent-[#6d4aff]" />
+                  <p className="help mt-1.5 flex items-center gap-1.5"><Move className="h-3.5 w-3.5" aria-hidden="true" />Drag the photo in the preview to move it.</p>
+                </div>
+              </>
+            )}
+
+            {(error || photoLoading) && (
+              <p role="status" className={cn('flex items-start gap-2 text-xs font-medium', error ? 'text-rose-600 dark:text-rose-400' : 'text-muted')}>
+                {photoLoading && !error && <><Loader2 className="mt-0.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />Loading photo…</>}
+                {error}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Stage */}
+        <div className="min-w-0 space-y-4">
+          <section className="card p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div role="radiogroup" aria-label="Format" className="flex gap-1 rounded-xl bg-surface2 p-1">
+                {FORMATS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={formatId === f.id}
+                    onClick={() => setFormatId(f.id)}
+                    className={cn('flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition', formatId === f.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}
+                  >
+                    <span className="inline-block rounded-[3px] border-2 border-current" style={{ width: 12, height: Math.round((12 * f.h) / f.w) }} aria-hidden="true" />
+                    {f.label}<span className="hidden font-medium opacity-60 sm:inline">{f.ratio}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => download('jpg')}>JPG</Button>
+                <Button size="sm" onClick={() => download('png')}>
+                  <Download className="h-4 w-4" aria-hidden="true" />Download PNG
+                </Button>
+              </div>
+            </div>
+
+            <div
+              ref={stageRef}
+              className="flex justify-center rounded-2xl p-4"
+              style={{ backgroundColor: 'rgb(var(--surface-2))', backgroundImage: 'radial-gradient(rgb(var(--line)) 1px, transparent 1px)', backgroundSize: '18px 18px' }}
             >
-              <option value="">Choose a product</option>
-              {activeProducts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-          </div>
+              <canvas
+                ref={canvasRef}
+                role="img"
+                aria-label={`${template.label} design preview`}
+                onPointerDown={onDown}
+                onPointerMove={onMove}
+                onPointerUp={onUp}
+                onPointerCancel={onUp}
+                style={{ width: shownW, height: shownH, touchAction: 'none' }}
+                className={cn('block rounded-lg bg-white shadow-lift', photoEl ? 'cursor-grab active:cursor-grabbing' : '')}
+              />
+            </div>
+          </section>
 
-          <div>
-            <label className="label">Or upload an image</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(event) => handleImageUpload(event.target.files?.[0])}
-              className="input py-2"
-            />
-            <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={() => setStockOpen(true)}>
-              <ImageIcon className="h-4 w-4" aria-hidden="true" />
-              Search stock photos
-            </Button>
-          </div>
-
-          <div>
-            <label className="label">Template</label>
-            <Select value={template} onChange={(event) => setTemplate(event.target.value as TemplateId)}>
+          <section className="card p-4 sm:p-5" aria-label="Templates">
+            <div className="mb-3 flex items-end justify-between">
+              <div>
+                <h2 className="text-sm font-extrabold text-ink">Templates</h2>
+                <p className="text-xs text-muted">Each one is shown with your own content and colours.</p>
+              </div>
+            </div>
+            <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
               {TEMPLATES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
+                <Thumb key={item.id} templateId={item.id} spec={spec} active={item.id === templateId} onPick={() => setTemplateId(item.id)} />
               ))}
-            </Select>
-          </div>
-
-          <div>
-            <label className="label">Canvas size</label>
-            <Select value={String(size)} onChange={(event) => setSize(Number(event.target.value))}>
-              {SIZES.map((value) => (
-                <option key={value} value={value}>
-                  {value} × {value}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div>
-            <label className="label">Headline</label>
-            <input className="input" value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={60} />
-          </div>
-
-          <div>
-            <label className="label">Subline</label>
-            <input className="input" value={subline} onChange={(event) => setSubline(event.target.value)} maxLength={80} />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label">Price</label>
-              <input className="input" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="₹1,499" maxLength={20} />
             </div>
-            <div>
-              <label className="label">CTA</label>
-              <input className="input" value={cta} onChange={(event) => setCta(event.target.value)} maxLength={24} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label">Background</label>
-              <input type="color" className="input h-11 p-1" value={background} onChange={(event) => setBackground(event.target.value)} />
-            </div>
-            <div>
-              <label className="label">Accent</label>
-              <input type="color" className="input h-11 p-1" value={accent} onChange={(event) => setAccent(event.target.value)} />
-            </div>
-          </div>
-
-          {error && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
-
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void renderCanvas()} loading={rendering}>
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Render
-            </Button>
-            <Button variant="secondary" onClick={handleDownload}>
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Download PNG
-            </Button>
-          </div>
-          <p className="help">Best results use a product image with the background removed.</p>
-        </section>
-
-        <section className="card flex items-center justify-center p-5">
-          <canvas ref={canvasRef} className="max-h-[70vh] w-full max-w-full rounded-2xl border border-line bg-surface2" />
-        </section>
+          </section>
+        </div>
       </div>
 
       <StockPhotoPicker
         open={stockOpen}
         onClose={() => setStockOpen(false)}
         initialQuery={business?.category || 'product studio'}
-        onSelect={(item) => setImageUrl(item.url)}
+        onSelect={(item) => void loadPhoto(item.url)}
       />
     </div>
   );

@@ -60,6 +60,7 @@ interface AppStore {
   dataMode: DataMode;
   setDataMode: (mode: DataMode) => void;
   login: (email: string, password: string, remember: boolean) => Promise<LoginResult>;
+  register: (input: authService.RegisterInput) => Promise<LoginResult>;
   loginDemo: () => Promise<void>;
   logout: () => void;
   syncFromApi: () => Promise<void>;
@@ -256,6 +257,19 @@ export const useAppStore = create<AppStore>((set, get) => {
         return { ok: false, error: 'The Luma server is not reachable. Start the API and try again.' };
       }
       return { ok: false, error: errorMessage(error) || 'That email or password is not correct.' };
+    }
+  },
+
+  register: async (input) => {
+    try {
+      const session = await authService.registerWithApi({ ...input, email: input.email.trim().toLowerCase() });
+      await applyApiSession(session, true);
+      return { ok: true };
+    } catch (error) {
+      if (error instanceof ApiError && error.isNetworkError) {
+        return { ok: false, error: 'The Luma server is not reachable. Try again in a moment.' };
+      }
+      return { ok: false, error: errorMessage(error) || 'Could not create your account.' };
     }
   },
 

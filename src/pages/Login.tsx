@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -314,7 +314,12 @@ export function Login() {
               {demoLoading ? 'Opening demo…' : 'Explore the demo instantly'}
             </Button>
 
-            <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted">
+            <p className="mt-4 text-center text-sm text-muted">
+              New to Luma?{' '}
+              <Link to="/signup" className="font-bold text-brand-600 hover:underline dark:text-brand-300">Create an account</Link>
+            </p>
+
+            <p className="mt-3 text-center text-[11.5px] leading-relaxed text-muted">
               Sign-in uses the Luma API account. If the server is offline, the demo details open a local workspace in your browser.
             </p>
           </div>

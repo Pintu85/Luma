@@ -8,6 +8,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  Plug,
   RotateCcw,
   Save,
   ShieldAlert,
@@ -21,6 +22,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import { Toggle } from '@/components/ui/Toggle';
+import { ShopifyIntegrationsTab } from '@/components/shopify/ShopifyIntegrationsTab';
 import {
   BRAND_TONES,
   OBJECTIVES,
@@ -33,7 +35,7 @@ import {
 import { cn, isValidEmail } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
 
-type TabId = 'profile' | 'business' | 'brand' | 'notifications' | 'ai' | 'appearance';
+type TabId = 'profile' | 'business' | 'brand' | 'notifications' | 'ai' | 'appearance' | 'integrations';
 
 const TABS: Array<{ id: TabId; label: string; description: string; icon: ComponentType<{ className?: string }> }> = [
   { id: 'profile', label: 'Profile', description: 'Your name and contact details', icon: UserRound },
@@ -41,6 +43,7 @@ const TABS: Array<{ id: TabId; label: string; description: string; icon: Compone
   { id: 'brand', label: 'Brand', description: 'Defaults for new content', icon: Palette },
   { id: 'notifications', label: 'Notifications', description: 'Choose what you hear about', icon: Bell },
   { id: 'ai', label: 'AI preferences', description: 'Creativity, emoji and credits', icon: Sparkles },
+  { id: 'integrations', label: 'Integrations', description: 'Shopify store connection', icon: Plug },
   { id: 'appearance', label: 'Appearance', description: 'Theme and demo data', icon: Sun },
 ];
 
@@ -487,6 +490,9 @@ export function Settings() {
               </div>
             </>
           )}
+
+          {/* Integrations */}
+          {activeTab === 'integrations' && <ShopifyIntegrationsTab />}
 
           {/* Appearance */}
           {activeTab === 'appearance' && (

@@ -16,6 +16,14 @@ import { PostCreator } from '@/pages/PostCreator';
 import { Products } from '@/pages/Products';
 import { ReelCreator } from '@/pages/ReelCreator';
 import { Settings } from '@/pages/Settings';
+import { SocialAccounts } from '@/pages/SocialAccounts';
+import { ShopifyAnalytics } from '@/pages/shopify/ShopifyAnalytics';
+import { ShopifyCustomers } from '@/pages/shopify/ShopifyCustomers';
+import { ShopifyInventory } from '@/pages/shopify/ShopifyInventory';
+import { ShopifyOrders } from '@/pages/shopify/ShopifyOrders';
+import { ShopifyOverview } from '@/pages/shopify/ShopifyOverview';
+import { ShopifyProducts } from '@/pages/shopify/ShopifyProducts';
+import { ShopifySettings } from '@/pages/shopify/ShopifySettings';
 import { useAppStore } from '@/store/useAppStore';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -76,6 +84,14 @@ export default function App() {
           <Route path="/billing" element={<Billing />} />
           <Route path="/creatives" element={<CreativeStudio />} />
           <Route path="/instagram" element={<InstagramManager />} />
+          <Route path="/social-accounts" element={<SocialAccounts />} />
+          <Route path="/shopify" element={<ShopifyOverview />} />
+          <Route path="/shopify/products" element={<ShopifyProducts />} />
+          <Route path="/shopify/orders" element={<ShopifyOrders />} />
+          <Route path="/shopify/customers" element={<ShopifyCustomers />} />
+          <Route path="/shopify/inventory" element={<ShopifyInventory />} />
+          <Route path="/shopify/analytics" element={<ShopifyAnalytics />} />
+          <Route path="/shopify/settings" element={<ShopifySettings />} />
           <Route path="/assistant" element={<Assistant />} />
           <Route path="/settings" element={<Settings />} />
         </Route>

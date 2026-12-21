@@ -49,6 +49,8 @@ import {
 import { cn, copyToClipboard, errorMessage, formatDateTime, readImageAsDataUrl, truncate, uid } from '@/lib/utils';
 import { ai } from '@/services/aiService';
 import { publishReelToInstagram } from '@/services/metaApi';
+import { publishToFacebook } from '@/services/facebookApi';
+import { DestinationPicker, type PublishDestinationSelection } from '@/components/social/DestinationPicker';
 import { exportReelMp4 } from '@/services/reelExportApi';
 import { renderReelScene } from '@/lib/renderReelScene';
 import { useAppStore } from '@/store/useAppStore';
@@ -139,6 +141,7 @@ export function ReelCreator() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [destinations, setDestinations] = useState<PublishDestinationSelection>({ instagram: true, facebookPageIds: [] });
   const [resetOpen, setResetOpen] = useState(false);
   const [stockOpen, setStockOpen] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
@@ -384,6 +387,13 @@ export function ReelCreator() {
   const handlePublish = async () => {
     const isRealPublish = authMode === 'api' && dataMode === 'real';
     if (isRealPublish) {
+      const wantsInstagram = destinations.instagram;
+      const fbPageIds = destinations.facebookPageIds;
+      if (!wantsInstagram && fbPageIds.length === 0) {
+        setPublishOpen(false);
+        toast('Select at least one publishing account (Instagram or a Facebook Page).', 'info');
+        return;
+      }
       let videoUrl = exportUrl;
       if (!videoUrl) {
         if (scenes.length === 0) {
@@ -423,18 +433,65 @@ export function ReelCreator() {
       }
 
       const fullCaption = hashtags.length > 0 ? `${caption.trim()}\n\n${hashtags.join(' ')}` : caption.trim();
+      const failures: string[] = [];
+      let instagramPublished = false;
+      let facebookPublished = 0;
+      const idempotencyKey = uid('fb-reel');
+
+      if (wantsInstagram) {
+        try {
+          await publishReelToInstagram(fullCaption, videoUrl);
+          instagramPublished = true;
+        } catch (error) {
+          failures.push(`Instagram: ${errorMessage(error) || 'publishing failed'}`);
+        }
+      }
+
+      if (fbPageIds.length > 0) {
+        try {
+          const res = await publishToFacebook({
+            businessId: business.id,
+            accountIds: fbPageIds,
+            contentType: 'reel',
+            message: fullCaption,
+            mediaUrls: [videoUrl],
+            idempotencyKey,
+          });
+          for (const result of res.results) {
+            if (result.success) facebookPublished += 1;
+            else failures.push(`Facebook (${result.pageName}): ${result.errorMessage ?? 'publishing failed'}`);
+          }
+        } catch (error) {
+          failures.push(`Facebook: ${errorMessage(error) || 'publishing failed'}`);
+        }
+      }
+
+      const anyPublished = instagramPublished || facebookPublished > 0;
       try {
-        await publishReelToInstagram(fullCaption, videoUrl);
-        const reel = persistReel({ status: 'published', publishedAt: new Date().toISOString(), scheduledAt: null });
-        if (reel) {
-          setSavedStatus('published');
-          setScheduledAt(null);
+        if (anyPublished) {
+          const reel = persistReel({ status: 'published', publishedAt: new Date().toISOString(), scheduledAt: null });
+          if (reel) {
+            setSavedStatus('published');
+            setScheduledAt(null);
+          }
         }
         setPublishOpen(false);
-        toast('Reel published live to Instagram!', 'success');
-        navigate('/instagram');
-      } catch (error) {
-        toast(errorMessage(error) || 'Could not publish Reel to Instagram.', 'error');
+        if (failures.length === 0) {
+          const parts: string[] = [];
+          if (instagramPublished) parts.push('Instagram');
+          if (facebookPublished > 0) parts.push(`${facebookPublished} Facebook Page${facebookPublished === 1 ? '' : 's'}`);
+          toast(`Reel published live to ${parts.join(' and ')}!`, 'success');
+          if (instagramPublished && fbPageIds.length === 0) navigate('/instagram');
+          else navigate('/calendar');
+        } else {
+          const succeededParts: string[] = [];
+          if (instagramPublished) succeededParts.push('Instagram');
+          if (facebookPublished > 0) succeededParts.push(`${facebookPublished} Facebook Page${facebookPublished === 1 ? '' : 's'}`);
+          toast(
+            `${succeededParts.length > 0 ? `Published to ${succeededParts.join(' and ')}. ` : ''}Failed: ${failures.join(' | ')}`,
+            anyPublished ? 'info' : 'error',
+          );
+        }
       } finally {
         setPublishing(false);
       }
@@ -995,10 +1052,22 @@ export function ReelCreator() {
                       <p className="mt-3 text-[11px] font-semibold text-muted">Audio mood: {music || 'Not set'} · CTA: {cta || 'Not set'}</p>
                     </div>
 
+                    {authMode === 'api' && dataMode === 'real' && (
+                      <DestinationPicker businessId={business.id} value={destinations} onChange={setDestinations} disabled={publishing} className="mt-4" />
+                    )}
+
                     <div className="mt-5 flex flex-wrap gap-2">
                       <Button onClick={() => setPublishOpen(true)} loading={publishing} disabled={publishing}>
                         {!publishing && <Rocket className="h-4 w-4" aria-hidden="true" />}
-                        {publishing ? 'Publishing…' : authMode === 'api' && dataMode === 'real' ? 'Publish Reel to Instagram' : 'Mark as Published'}
+                        {publishing
+                          ? 'Publishing…'
+                          : authMode === 'api' && dataMode === 'real'
+                            ? destinations.instagram && destinations.facebookPageIds.length > 0
+                              ? 'Publish Reel to Instagram + Facebook'
+                              : destinations.facebookPageIds.length > 0
+                                ? 'Publish Reel to Facebook'
+                                : 'Publish Reel to Instagram'
+                            : 'Mark as Published'}
                       </Button>
                       <Button variant="secondary" onClick={() => setScheduleOpen(true)}><CalendarClock className="h-4 w-4" aria-hidden="true" />Schedule Reel</Button>
                       <Button variant="secondary" onClick={saveDraft}><Save className="h-4 w-4" aria-hidden="true" />Save as Draft</Button>
@@ -1085,11 +1154,11 @@ export function ReelCreator() {
         onClose={() => !publishing && setPublishOpen(false)}
         onConfirm={() => void handlePublish()}
         loading={publishing}
-        title={authMode === 'api' && dataMode === 'real' ? 'Publish this Reel to Instagram?' : 'Mark this Reel as published?'}
+        title={authMode === 'api' && dataMode === 'real' ? 'Publish this Reel to the selected accounts?' : 'Mark this Reel as published?'}
         description={
           authMode === 'api' && dataMode === 'real'
-            ? 'Luma will export the MP4 (if needed), upload it to Cloudflare R2, wait for Meta processing, and publish live to Instagram Reels.'
-            : 'This is a simulation. Luma will mark the Reel as published and add it to your Content Library. Nothing will be sent to Instagram.'
+            ? 'Luma exports the MP4 (if needed), uploads it to Cloudflare R2 when required, and publishes to each selected destination: Instagram Reels and/or Facebook Page Reels. A destination only counts as published when Meta confirms it.'
+            : 'This is a simulation. Luma will mark the Reel as published and add it to your Content Library. Nothing will be sent to Instagram or Facebook.'
         }
         confirmLabel={publishing ? 'Publishing Reel…' : authMode === 'api' && dataMode === 'real' ? 'Publish Reel live' : 'Mark as published'}
         tone="primary"

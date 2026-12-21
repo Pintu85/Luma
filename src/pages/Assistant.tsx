@@ -33,6 +33,8 @@ const SMART_PROMPTS = [
   { icon: CalendarDays, text: 'Create a 7-day Instagram content plan.', hint: 'A full week planned' },
   { icon: Hash, text: 'Generate hashtags for my business.', hint: '20 mixed hashtags' },
   { icon: Sparkles, text: 'Suggest a festival marketing campaign.', hint: 'A 4-phase campaign' },
+  { icon: TrendingUp, text: 'Analyze my Shopify sales and tell me what to focus on next.', hint: 'Store performance review' },
+  { icon: Megaphone, text: 'Which of my Shopify products should I promote this week and why?', hint: 'Product promotion ideas' },
 ];
 
 export function Assistant() {

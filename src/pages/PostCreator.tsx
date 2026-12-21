@@ -62,6 +62,8 @@ import {
 } from '@/lib/utils';
 import { ai } from '@/services/aiService';
 import { publishPostToInstagram } from '@/services/metaApi';
+import { publishToFacebook, scheduleFacebookPost } from '@/services/facebookApi';
+import { DestinationPicker, type PublishDestinationSelection } from '@/components/social/DestinationPicker';
 import { renderPostDesignToJpeg } from '@/lib/renderPostImage';
 import { useAppStore } from '@/store/useAppStore';
 import type { ContentPost, ContentStatus, DesignFont, Objective, PostDesign, PostTemplateId, TextAlign, Tone } from '@/types';
@@ -134,6 +136,7 @@ export function PostCreator() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [destinations, setDestinations] = useState<PublishDestinationSelection>({ instagram: true, facebookPageIds: [] });
   const [resetOpen, setResetOpen] = useState(false);
   const [stockOpen, setStockOpen] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
@@ -357,6 +360,39 @@ export function PostCreator() {
       setScheduledAt(iso);
       setScheduleOpen(false);
       toast(`Post scheduled for ${formatDateTime(iso)}.`, 'success');
+
+      // Also schedule on the selected Facebook Pages (backend worker publishes them).
+      const isRealPublish = authMode === 'api' && dataMode === 'real';
+      const fbPageIds = destinations.facebookPageIds;
+      if (isRealPublish && fbPageIds.length > 0) {
+        const fullCaption = hashtags.length > 0 ? `${currentCaption}\n\n${hashtags.join(' ')}` : currentCaption;
+        const key = uid('fb-sched');
+        void (async () => {
+          try {
+            let image: string | null = null;
+            try {
+              image = await renderPostDesignToJpeg(design, business);
+            } catch {
+              image = design.uploadImage?.trim() ?? null;
+            }
+            const res = await scheduleFacebookPost({
+              businessId: business.id,
+              accountIds: fbPageIds,
+              contentType: image ? 'image' : 'text',
+              message: fullCaption,
+              mediaUrls: image ? [image] : [],
+              scheduledAtUtc: iso,
+              idempotencyKey: key,
+            });
+            if (res.schedules.length > 0) {
+              toast(`Scheduled on ${res.schedules.length} Facebook Page${res.schedules.length === 1 ? '' : 's'} for ${formatDateTime(iso)}.`, 'success');
+            }
+            if (res.errors.length > 0) toast(res.errors.join(' '), 'error');
+          } catch (err) {
+            toast(`Facebook schedule failed: ${errorMessage(err) || 'try again.'}`, 'error');
+          }
+        })();
+      }
       navigate('/calendar');
     }
   };
@@ -364,6 +400,13 @@ export function PostCreator() {
   const handlePublish = async () => {
     const isRealPublish = authMode === 'api' && dataMode === 'real';
     if (isRealPublish) {
+      const wantsInstagram = destinations.instagram;
+      const fbPageIds = destinations.facebookPageIds;
+      if (!wantsInstagram && fbPageIds.length === 0) {
+        setPublishOpen(false);
+        toast('Select at least one publishing account (Instagram or a Facebook Page).', 'info');
+        return;
+      }
       const fullCaption = hashtags.length > 0 ? `${currentCaption}\n\n${hashtags.join(' ')}` : currentCaption;
       setPublishing(true);
       try {
@@ -378,17 +421,69 @@ export function PostCreator() {
             throw new Error('Could not render post design to an image.');
           }
         }
-        await publishPostToInstagram(fullCaption, imageToPublish);
-        const post = persistPost({ status: 'published', publishedAt: new Date().toISOString(), scheduledAt: null });
-        if (post) {
-          setSavedStatus('published');
-          setScheduledAt(null);
+
+        const failures: string[] = [];
+        let instagramPublished = false;
+        let facebookPublished = 0;
+        const idempotencyKey = uid('fb-pub');
+
+        if (wantsInstagram) {
+          try {
+            await publishPostToInstagram(fullCaption, imageToPublish);
+            instagramPublished = true;
+          } catch (error) {
+            failures.push(`Instagram: ${errorMessage(error) || 'publishing failed'}`);
+          }
+        }
+
+        if (fbPageIds.length > 0) {
+          try {
+            const res = await publishToFacebook({
+              businessId: business.id,
+              accountIds: fbPageIds,
+              contentType: 'image',
+              message: fullCaption,
+              mediaUrls: [imageToPublish],
+              idempotencyKey,
+            });
+            for (const result of res.results) {
+              if (result.success) facebookPublished += 1;
+              else failures.push(`Facebook (${result.pageName}): ${result.errorMessage ?? 'publishing failed'}`);
+            }
+          } catch (error) {
+            failures.push(`Facebook: ${errorMessage(error) || 'publishing failed'}`);
+          }
+        }
+
+        const anyPublished = instagramPublished || facebookPublished > 0;
+        if (anyPublished) {
+          const post = persistPost({ status: 'published', publishedAt: new Date().toISOString(), scheduledAt: null });
+          if (post) {
+            setSavedStatus('published');
+            setScheduledAt(null);
+          }
         }
         setPublishOpen(false);
-        toast('Post published live to Instagram!', 'success');
-        navigate('/instagram');
+
+        if (failures.length === 0) {
+          const parts: string[] = [];
+          if (instagramPublished) parts.push('Instagram');
+          if (facebookPublished > 0) parts.push(`${facebookPublished} Facebook Page${facebookPublished === 1 ? '' : 's'}`);
+          toast(`Post published live to ${parts.join(' and ')}!`, 'success');
+          if (instagramPublished && fbPageIds.length === 0) navigate('/instagram');
+          else navigate('/calendar');
+        } else {
+          const succeededParts: string[] = [];
+          if (instagramPublished) succeededParts.push('Instagram');
+          if (facebookPublished > 0) succeededParts.push(`${facebookPublished} Facebook Page${facebookPublished === 1 ? '' : 's'}`);
+          toast(
+            `${succeededParts.length > 0 ? `Published to ${succeededParts.join(' and ')}. ` : ''}Failed: ${failures.join(' | ')}`,
+            anyPublished ? 'info' : 'error',
+          );
+        }
       } catch (error) {
-        toast(errorMessage(error) || 'Could not publish to Instagram.', 'error');
+        setPublishOpen(false);
+        toast(errorMessage(error) || 'Could not publish this post.', 'error');
       } finally {
         setPublishing(false);
       }
@@ -1034,10 +1129,22 @@ export function PostCreator() {
                       </div>
                     </div>
 
+                    {authMode === 'api' && dataMode === 'real' && (
+                      <DestinationPicker businessId={business.id} value={destinations} onChange={setDestinations} disabled={publishing} className="mt-4" />
+                    )}
+
                     <div className="mt-5 flex flex-wrap gap-2">
                       <Button onClick={() => setPublishOpen(true)} loading={publishing} disabled={publishing}>
                         {!publishing && <Rocket className="h-4 w-4" aria-hidden="true" />}
-                        {publishing ? 'Publishing…' : authMode === 'api' && dataMode === 'real' ? 'Publish to Instagram' : 'Mark as Published'}
+                        {publishing
+                          ? 'Publishing…'
+                          : authMode === 'api' && dataMode === 'real'
+                            ? destinations.instagram && destinations.facebookPageIds.length > 0
+                              ? 'Publish to Instagram + Facebook'
+                              : destinations.facebookPageIds.length > 0
+                                ? 'Publish to Facebook'
+                                : 'Publish to Instagram'
+                            : 'Mark as Published'}
                       </Button>
                       <Button variant="secondary" onClick={() => setScheduleOpen(true)}>
                         <CalendarClock className="h-4 w-4" aria-hidden="true" />Schedule Post
@@ -1051,8 +1158,8 @@ export function PostCreator() {
                     </div>
                     <p className="help">
                       {authMode === 'api' && dataMode === 'real'
-                        ? 'Uploads your image via Cloudflare R2 and publishes directly to your connected Instagram Business account. Scheduling is saved in Luma.'
-                        : 'Demo mode: publishing and scheduling are simulated. Nothing is sent to Instagram.'}
+                        ? 'Each selected destination is validated and published with its own Meta API call. Media is uploaded via Cloudflare R2 when needed. Facebook scheduled posts are published by the backend worker; Instagram scheduling is saved in Luma.'
+                        : 'Demo mode: publishing and scheduling are simulated. Nothing is sent to Instagram or Facebook.'}
                     </p>
                   </section>
 
@@ -1159,11 +1266,11 @@ export function PostCreator() {
         onClose={() => !publishing && setPublishOpen(false)}
         onConfirm={() => void handlePublish()}
         loading={publishing}
-        title={authMode === 'api' && dataMode === 'real' ? 'Publish this post to Instagram?' : 'Mark this post as published?'}
+        title={authMode === 'api' && dataMode === 'real' ? 'Publish this post to the selected accounts?' : 'Mark this post as published?'}
         description={
           authMode === 'api' && dataMode === 'real'
-            ? 'This will upload your image to Cloudflare R2 (if needed) and publish it live to your connected Instagram Business account.'
-            : 'This is a simulation. Luma will mark the post as published and add it to your Content Library. Nothing will be sent to Instagram.'
+            ? 'This uploads your image to Cloudflare R2 (if needed) and publishes live to each selected destination: Instagram Business account and/or Facebook Pages. A destination only counts as published when Meta confirms it.'
+            : 'This is a simulation. Luma will mark the post as published and add it to your Content Library. Nothing will be sent to Instagram or Facebook.'
         }
         confirmLabel={publishing ? 'Publishing…' : authMode === 'api' && dataMode === 'real' ? 'Publish live' : 'Mark as published'}
         tone="primary"

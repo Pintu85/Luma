@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CalendarDays,
@@ -11,9 +11,14 @@ import {
   Image as ImageIcon,
   Pencil,
   Plus,
+  RefreshCw,
+  Rocket,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
+import { FacebookGlyph } from '@/components/ui/FacebookGlyph';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
@@ -27,17 +32,28 @@ import {
 import {
   addDays,
   cn,
+  errorMessage,
   formatDate,
   formatDateShort,
   formatDateTime,
   formatTime,
+  fromDateTimeLocal,
   getMonthGrid,
   isSameDay,
   startOfDay,
   startOfWeek,
   toDateInput,
+  toDateTimeLocal,
   uid,
 } from '@/lib/utils';
+import {
+  cancelFacebookSchedule,
+  getFacebookPosts,
+  retryFacebookSchedule,
+  updateFacebookSchedule,
+  type FacebookContentType,
+  type FacebookSchedule,
+} from '@/services/facebookApi';
 import {
   calendarConfig,
   getCalendarEvents,
@@ -203,6 +219,8 @@ export function CalendarPage() {
   const saveReel = useAppStore((state) => state.saveReel);
   const reschedulePost = useAppStore((state) => state.reschedulePost);
   const rescheduleReel = useAppStore((state) => state.rescheduleReel);
+  const authMode = useAppStore((state) => state.authMode);
+  const dataMode = useAppStore((state) => state.dataMode);
   const toast = useAppStore((state) => state.toast);
 
   const today = new Date();
@@ -210,6 +228,16 @@ export function CalendarPage() {
   const [cursor, setCursor] = useState<Date>(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [typeFilter, setTypeFilter] = useState<'all' | ContentKind>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | ContentStatus>('all');
+  const [platformFilter, setPlatformFilter] = useState<'all' | 'instagram' | 'facebook'>('all');
+  const [fbSchedules, setFbSchedules] = useState<FacebookSchedule[]>([]);
+  const [fbLoading, setFbLoading] = useState(false);
+  const [fbError, setFbError] = useState('');
+  const [fbBusyId, setFbBusyId] = useState<string | null>(null);
+  const [fbEditTarget, setFbEditTarget] = useState<FacebookSchedule | null>(null);
+  const [fbEditWhen, setFbEditWhen] = useState('');
+  const [fbEditMessage, setFbEditMessage] = useState('');
+  const [fbEditError, setFbEditError] = useState('');
+  const [fbCancelTarget, setFbCancelTarget] = useState<FacebookSchedule | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
@@ -218,11 +246,113 @@ export function CalendarPage() {
 
   const activeBusiness = businesses.find((business) => business.id === activeBusinessId) ?? businesses[0];
 
+  const apiReal = authMode === 'api' && dataMode === 'real';
+  const loadFacebookPosts = useCallback(async () => {
+    if (!apiReal || !activeBusinessId) {
+      setFbSchedules([]);
+      return;
+    }
+    setFbLoading(true);
+    try {
+      const res = await getFacebookPosts(activeBusinessId);
+      setFbSchedules(res.schedules);
+      setFbError('');
+    } catch (error) {
+      setFbError(errorMessage(error) || 'Could not load Facebook posts.');
+    } finally {
+      setFbLoading(false);
+    }
+  }, [apiReal, activeBusinessId]);
+
+  useEffect(() => {
+    void loadFacebookPosts();
+  }, [loadFacebookPosts]);
+
   const baseEvents = getCalendarEvents(posts, reels, activeBusinessId).filter((event) => {
     if (typeFilter !== 'all' && event.kind !== typeFilter) return false;
     if (statusFilter !== 'all' && event.status !== statusFilter) return false;
+    // The local calendar holds Instagram/Luma content. Facebook scheduled posts are listed in their own panel.
+    if (platformFilter === 'facebook') return false;
     return true;
   });
+
+  const visibleFacebook = fbSchedules.filter((item) => {
+    if (platformFilter === 'instagram') return false;
+    if (typeFilter !== 'all') {
+      const isReel = item.contentType === 'reel';
+      if (typeFilter === 'reel' && !isReel) return false;
+      if (typeFilter === 'post' && isReel) return false;
+    }
+    if (statusFilter !== 'all') {
+      if (statusFilter === 'scheduled' && !['scheduled', 'publishing', 'failed'].includes(item.status)) return false;
+      if (statusFilter === 'published' && item.status !== 'published') return false;
+    }
+    return true;
+  });
+
+  const openFbEdit = (item: FacebookSchedule) => {
+    setFbEditTarget(item);
+    setFbEditWhen(toDateTimeLocal(item.scheduledAtUtc));
+    setFbEditMessage(item.message);
+    setFbEditError('');
+  };
+
+  const saveFbEdit = async () => {
+    if (!fbEditTarget) return;
+    if (!fbEditWhen) {
+      setFbEditError('Choose a date and time.');
+      return;
+    }
+    const date = new Date(fbEditWhen);
+    if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+      setFbEditError('Choose a future date and time.');
+      return;
+    }
+    setFbBusyId(fbEditTarget.id);
+    try {
+      await updateFacebookSchedule(fbEditTarget.id, {
+        scheduledAtUtc: fromDateTimeLocal(fbEditWhen),
+        message: fbEditMessage,
+        contentType: fbEditTarget.contentType as FacebookContentType,
+        mediaUrls: fbEditTarget.mediaUrls,
+      });
+      toast('Facebook schedule updated.', 'success');
+      setFbEditTarget(null);
+      await loadFacebookPosts();
+    } catch (error) {
+      setFbEditError(errorMessage(error) || 'Could not update this schedule.');
+    } finally {
+      setFbBusyId(null);
+    }
+  };
+
+  const confirmFbCancel = async () => {
+    if (!fbCancelTarget) return;
+    setFbBusyId(fbCancelTarget.id);
+    try {
+      await cancelFacebookSchedule(fbCancelTarget.id);
+      toast('Facebook scheduled post cancelled.', 'success');
+      setFbCancelTarget(null);
+      await loadFacebookPosts();
+    } catch (error) {
+      toast(errorMessage(error) || 'Could not cancel this schedule.', 'error');
+    } finally {
+      setFbBusyId(null);
+    }
+  };
+
+  const retryFb = async (item: FacebookSchedule) => {
+    setFbBusyId(item.id);
+    try {
+      await retryFacebookSchedule(item.id);
+      toast(`Retry queued for "${item.pageName}". The worker will publish it shortly.`, 'success');
+      await loadFacebookPosts();
+    } catch (error) {
+      toast(errorMessage(error) || 'Could not retry this post.', 'error');
+    } finally {
+      setFbBusyId(null);
+    }
+  };
   const grouped = groupEventsByDate(baseEvents);
   const days = visibleDays(weekStartsOn);
 
@@ -502,6 +632,11 @@ export function CalendarPage() {
               </button>
             ))}
           </div>
+          <Select value={platformFilter} onChange={(event) => setPlatformFilter(event.target.value as 'all' | 'instagram' | 'facebook')} wrapperClassName="w-[146px]" className="h-9 py-0 text-xs font-semibold" aria-label="Filter by platform">
+            <option value="all">All platforms</option>
+            <option value="instagram">Instagram</option>
+            <option value="facebook">Facebook</option>
+          </Select>
           <Select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as 'all' | ContentKind)} wrapperClassName="w-[136px]" className="h-9 py-0 text-xs font-semibold" aria-label="Filter by content type">
             <option value="all">All types</option>
             <option value="post">Posts only</option>
@@ -548,6 +683,150 @@ export function CalendarPage() {
         <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-md border border-emerald-500/30 bg-emerald-500/15" aria-hidden="true" />Published</span>
         <span className="inline-flex items-center gap-1.5"><GripVertical className="h-3.5 w-3.5" aria-hidden="true" />Drag scheduled items to another day to move them. Time of day stays the same.</span>
       </div>
+
+      {/* Facebook scheduled, published and failed posts */}
+      {platformFilter !== 'instagram' && apiReal && (
+        <section className="card mt-5 p-5 sm:p-6" aria-label="Facebook scheduled and published posts">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+                <FacebookGlyph className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold tracking-tight text-ink sm:text-[17px]">Facebook Page posts</h2>
+                <p className="mt-1 text-[13px] text-muted">Scheduled, published and failed Facebook posts for {activeBusiness.name}. A background worker publishes due posts.</p>
+              </div>
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => void loadFacebookPosts()} loading={fbLoading}>
+              {!fbLoading && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}Refresh
+            </Button>
+          </div>
+
+          {fbError && (
+            <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{fbError}</p>
+          )}
+
+          {fbLoading && visibleFacebook.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted">Loading Facebook posts…</p>
+          ) : visibleFacebook.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+              No Facebook posts match this view. Choose Facebook Pages in the AI Post Creator or AI Reel Creator to publish or schedule.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {visibleFacebook.map((item) => {
+                const canEdit = item.status === 'scheduled' || item.status === 'failed';
+                const isBusy = fbBusyId === item.id;
+                const statusTone =
+                  item.status === 'published'
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                    : item.status === 'failed'
+                      ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                      : item.status === 'cancelled'
+                        ? 'bg-ink/[0.06] text-muted'
+                        : 'bg-amber-500/10 text-amber-800 dark:text-amber-200';
+                return (
+                  <div key={item.id} className="rounded-2xl border border-line bg-surface2/40 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[13.5px] font-bold text-ink">Facebook - {item.pageName}</span>
+                          <span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-blue-700 dark:text-blue-300">
+                            {item.contentType === 'reel' ? 'Reel' : item.contentType === 'multi_image' ? 'Multiple images' : item.contentType.replace('_', ' ')}
+                          </span>
+                          <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em]', statusTone)}>
+                            <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />{item.status}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-ink">{item.message || '(no caption)'}</p>
+                        <div className="mt-1.5 text-[11.5px] text-muted">
+                          {item.status === 'published' && item.publishedAtUtc
+                            ? `Published ${formatDateTime(item.publishedAtUtc)}`
+                            : `Scheduled for ${formatDateTime(item.scheduledAtUtc)}`}
+                          {item.metaPostId ? ` · Meta ID ${item.metaPostId}` : ''}
+                          {item.attempts > 0 ? ` · attempts: ${item.attempts}` : ''}
+                        </div>
+                        {item.errorMessage && (
+                          <p className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{item.errorMessage}</p>
+                        )}
+                      </div>
+                      {canEdit && (
+                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                          {item.status === 'failed' && (
+                            <Button size="sm" onClick={() => void retryFb(item)} loading={isBusy}>
+                              {!isBusy && <Rocket className="h-3.5 w-3.5" aria-hidden="true" />}Retry
+                            </Button>
+                          )}
+                          <Button size="sm" variant="secondary" onClick={() => openFbEdit(item)} disabled={isBusy}>
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />Edit
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setFbCancelTarget(item)} disabled={isBusy}>
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />Cancel
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Facebook schedule edit modal */}
+      <Modal
+        open={Boolean(fbEditTarget)}
+        onClose={() => { if (fbBusyId === null) setFbEditTarget(null); }}
+        title="Edit Facebook schedule"
+        description={fbEditTarget ? `Facebook - ${fbEditTarget.pageName} · ${fbEditTarget.contentType.replace('_', ' ')}` : undefined}
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setFbEditTarget(null)} disabled={fbBusyId !== null}>Close</Button>
+            <Button onClick={() => void saveFbEdit()} loading={fbBusyId !== null}>Save changes</Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="fb-schedule-when" className="label">Publish date and time</label>
+            <input
+              id="fb-schedule-when"
+              type="datetime-local"
+              className="input"
+              value={fbEditWhen}
+              min={toDateTimeLocal(new Date().toISOString())}
+              onChange={(event) => { setFbEditWhen(event.target.value); if (fbEditError) setFbEditError(''); }}
+            />
+          </div>
+          <div>
+            <label htmlFor="fb-schedule-message" className="label">Caption</label>
+            <textarea
+              id="fb-schedule-message"
+              className="input min-h-[120px] resize-y leading-relaxed"
+              value={fbEditMessage}
+              rows={4}
+              maxLength={63206}
+              onChange={(event) => { setFbEditMessage(event.target.value); if (fbEditError) setFbEditError(''); }}
+            />
+          </div>
+          {fbEditError && (
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">{fbEditError}</p>
+          )}
+        </div>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(fbCancelTarget)}
+        onClose={() => { if (fbBusyId === null) setFbCancelTarget(null); }}
+        onConfirm={() => void confirmFbCancel()}
+        loading={fbBusyId !== null}
+        title={fbCancelTarget ? `Cancel the Facebook post for "${fbCancelTarget.pageName}"?` : 'Cancel scheduled post?'}
+        description="The scheduled Facebook post will not be published. This cannot be undone."
+        confirmLabel={fbBusyId !== null ? 'Cancelling…' : 'Cancel post'}
+        cancelLabel="Keep scheduled"
+      />
 
       {/* Preview modal */}
       <Modal

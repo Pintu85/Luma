@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 import {
+  BarChart3,
+  Boxes,
   CalendarDays,
   CreditCard,
   Film,
@@ -9,9 +11,13 @@ import {
   Palette,
   Package,
   Settings,
+  Settings2,
   Shield,
+  Share2,
+  ShoppingBag,
   Sparkles,
   Store,
+  Users,
 } from 'lucide-react';
 import { InstagramGlyph } from '@/components/ui/InstagramGlyph';
 
@@ -22,6 +28,8 @@ export interface NavItem {
   label: string;
   icon: NavIcon;
   keywords?: string;
+  /** Match the path exactly (used for section overview links). */
+  end?: boolean;
 }
 
 export interface NavGroup {
@@ -50,11 +58,24 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: 'Shopify',
+    items: [
+      { to: '/shopify', label: 'Shopify Overview', icon: Store, keywords: 'shopify store ecommerce sales dashboard', end: true },
+      { to: '/shopify/products', label: 'Products', icon: Package, keywords: 'shopify catalog items variants prices' },
+      { to: '/shopify/orders', label: 'Orders', icon: ShoppingBag, keywords: 'shopify orders refunds fulfillment cancel' },
+      { to: '/shopify/customers', label: 'Customers', icon: Users, keywords: 'shopify customers segments repeat' },
+      { to: '/shopify/inventory', label: 'Inventory', icon: Boxes, keywords: 'shopify stock levels low stock locations' },
+      { to: '/shopify/analytics', label: 'Sales Analytics', icon: BarChart3, keywords: 'shopify analytics revenue refunds reports' },
+      { to: '/shopify/settings', label: 'Shopify Settings', icon: Settings2, keywords: 'shopify settings sync webhooks disconnect' },
+    ],
+  },
+  {
     label: 'Content',
     items: [
       { to: '/library', label: 'Content Library', icon: FolderOpen, keywords: 'drafts posts reels search manage' },
       { to: '/calendar', label: 'Social Media Calendar', icon: CalendarDays, keywords: 'schedule month week events' },
       { to: '/instagram', label: 'Instagram Manager', icon: InstagramGlyph, keywords: 'account followers insights analytics' },
+      { to: '/social-accounts', label: 'Social Accounts', icon: Share2, keywords: 'facebook page connect instagram accounts tokens' },
     ],
   },
 ];

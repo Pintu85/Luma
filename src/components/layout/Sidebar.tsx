@@ -84,6 +84,7 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
                     <NavLink
                       key={item.to}
                       to={item.to}
+                      end={item.end}
                       onClick={onCloseMobile}
                       title={collapsed ? item.label : undefined}
                       aria-label={collapsed ? item.label : undefined}

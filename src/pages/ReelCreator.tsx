@@ -39,6 +39,10 @@ import { Select } from '@/components/ui/Select';
 import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { ReelPlayer } from '@/components/creative/ReelPlayer';
+import { QuickReelBrief } from '@/components/creative/QuickReelBrief';
+import { QuickReelResult } from '@/components/creative/QuickReelResult';
+import { QUICK_REEL_CHIPS, QUICK_REEL_DURATION, composeReelTopic, type QuickReelChipId } from '@/lib/quickReel';
+import { loadProductPhotoDataUrl } from '@/lib/productPhoto';
 import { FormatGrid, OfferingPicker, PhotoFeedback, type PhotoResult } from '@/components/creative/BriefPicker';
 import { REEL_REFINE_OPTIONS, RefinePanel, approvedCaptionCount } from '@/components/creative/RefinePanel';
 import { useOfferings, usePlaybooks } from '@/hooks/useBriefOptions';
@@ -76,6 +80,24 @@ const STYLE_HINTS: Record<ReelStyle, string> = {
 };
 
 const MAX_MEDIA = 8;
+const MAX_QUICK_PHOTOS = 6;
+const MODE_KEY = 'luma.reelcreator.mode';
+
+function readMode(): 'quick' | 'advanced' {
+  try {
+    return window.localStorage.getItem(MODE_KEY) === 'advanced' ? 'advanced' : 'quick';
+  } catch {
+    return 'quick';
+  }
+}
+
+interface QuickOverride {
+  topic: string;
+  category: string;
+  style: ReelStyle;
+  duration: ReelDuration;
+  photoDataUrl?: string | null;
+}
 
 function sampleReelTopic(category: string): string {
   if (/flor/i.test(category)) return 'A behind-the-scenes look at how we prepare a customer bouquet from stem to ribbon';
@@ -144,6 +166,12 @@ export function ReelCreator() {
   const [hasScript, setHasScript] = useState(Boolean(initialReel));
   const [step, setStep] = useState(initialReel ? 4 : 1);
   const [maxStep, setMaxStep] = useState(initialReel ? 4 : 1);
+  const [mode, setMode] = useState<'quick' | 'advanced'>(() => (initialReel ? 'advanced' : readMode()));
+  const [quickMore, setQuickMore] = useState(false);
+  const [quickChip, setQuickChip] = useState<QuickReelChipId>('show');
+  const [quickText, setQuickText] = useState('');
+  const [quickOffer, setQuickOffer] = useState('');
+  const [quickError, setQuickError] = useState('');
   const [generating, setGenerating] = useState(false);
   const [topicError, setTopicError] = useState('');
 
@@ -235,15 +263,15 @@ export function ReelCreator() {
       cta && `Call to action: ${cta}`,
     ].filter(Boolean).join('\n').slice(0, 3500);
 
-  const handleGenerate = async (isRegenerate = false, feedback?: string) => {
+  const handleGenerate = async (isRegenerate = false, feedback?: string, override?: QuickOverride) => {
     if (generating) return;
-    const clean = topic.trim();
-    if (!hasStructure && !clean) {
+    const clean = (override?.topic ?? topic).trim();
+    if (!override && !hasStructure && !clean) {
       setTopicError('Pick a Reel format or a product, or describe your Reel idea.');
       setStep(1);
       return;
     }
-    if (!hasStructure && clean.length < 10) {
+    if (!override && !hasStructure && clean.length < 10) {
       setTopicError('Add a little more detail. Use at least 10 characters.');
       setStep(1);
       return;
@@ -264,9 +292,10 @@ export function ReelCreator() {
       const result = await ai.generateReel({
         business,
         topic: clean,
-        category,
-        duration,
-        style,
+        category: override?.category ?? category,
+        duration: override?.duration ?? duration,
+        style: override?.style ?? style,
+        photoDataUrl: override?.photoDataUrl,
         hashtagCount: settings.brand.hashtagCount,
         emojiUsage: settings.ai.emojiUsage,
         playbookId: playbook?.id,
@@ -277,6 +306,12 @@ export function ReelCreator() {
         useBrandVoice: voiceEnabled,
         usePhoto,
       });
+      if (override) {
+        setTopic(clean);
+        setCategory(override.category);
+        setStyle(override.style);
+        setDuration(override.duration);
+      }
       setTitle(result.title);
       setTip(result.tip ?? '');
       setPhotoResult({
@@ -385,6 +420,62 @@ export function ReelCreator() {
     if (hitLimit) toast(`Only ${MAX_MEDIA} media items can be added. Extra files were skipped.`, 'info');
     setMediaBusy(false);
     if (mediaInputRef.current) mediaInputRef.current.value = '';
+  };
+
+  const addQuickPhotos = (items: { name: string; src: string }[]) => {
+    setMedia((previous) => [...previous, ...items.slice(0, Math.max(0, MAX_QUICK_PHOTOS - previous.length)).map((item) => ({ id: uid('media'), name: item.name, kind: 'image' as const, src: item.src }))]);
+  };
+
+  const useProductPhoto = async (offering: { name: string; imageUrl?: string | null }) => {
+    if (!offering.imageUrl) return;
+    if (media.length >= MAX_QUICK_PHOTOS) {
+      setQuickError(`A Reel can have up to ${MAX_QUICK_PHOTOS} photos. Remove one first.`);
+      return;
+    }
+    if (media.some((item) => item.name === offering.name)) return;
+    try {
+      const src = await loadProductPhotoDataUrl(offering.imageUrl);
+      setQuickError('');
+      setMedia((previous) => (previous.some((item) => item.name === offering.name) ? previous : [...previous, { id: uid('media'), name: offering.name, kind: 'image', src }]));
+    } catch (error) {
+      setQuickError(errorMessage(error) || 'That product photo could not be loaded. Upload it instead.');
+    }
+  };
+
+  const handleQuickGenerate = async () => {
+    if (generating) return;
+    const text = quickText.trim();
+    const photos = media.filter((item) => item.kind === 'image' && item.src);
+    if (photos.length === 0) {
+      setQuickError('Add at least one photo, or pick one of your products.');
+      return;
+    }
+    if (!selectedOffering && text.length < 10) {
+      setQuickError('Add a few words about it, for example "Men\'s black steel watch".');
+      return;
+    }
+    setQuickError('');
+    setQuickMore(false);
+    const chip = QUICK_REEL_CHIPS.find((item) => item.id === quickChip) ?? QUICK_REEL_CHIPS[0];
+    const firstUpload = photos.find((item) => item.src?.startsWith('data:'))?.src ?? null;
+    await handleGenerate(false, undefined, {
+      topic: composeReelTopic(chip, text, quickOffer),
+      category: chip.category,
+      style: chip.style,
+      duration: QUICK_REEL_DURATION,
+      photoDataUrl: firstUpload,
+    });
+  };
+
+  const switchMode = (next: 'quick' | 'advanced') => {
+    setMode(next);
+    setQuickMore(false);
+    setStep(1);
+    try {
+      window.localStorage.setItem(MODE_KEY, next);
+    } catch {
+      /* the choice just will not be remembered */
+    }
   };
 
   const removeMedia = (id: string) => setMedia((previous) => previous.filter((item) => item.id !== id));
@@ -637,11 +728,20 @@ export function ReelCreator() {
     setEditingId(null);
     setSavedStatus(null);
     setScheduledAt(null);
+    setQuickText('');
+    setQuickOffer('');
+    setQuickError('');
+    setQuickMore(false);
+    setOfferingSel(null);
     setResetOpen(false);
     setPreviewOpen(false);
   };
 
   const imageMedia = media.filter((item) => item.kind === 'image' && item.src);
+  const quickFlow = mode === 'quick' && !quickMore;
+  const quickBriefScreen = quickFlow && step === 1;
+  const quickResultScreen = quickFlow && step === 2 && (generating || hasScript);
+  const quickScreen = quickBriefScreen || quickResultScreen;
 
   return (
     <div>
@@ -649,13 +749,18 @@ export function ReelCreator() {
         eyebrow="AI Studio"
         icon={Film}
         title="AI Reel Creator"
-        description="Turn one idea into a hook, storyboard, voiceover script and a vertical preview — without picking up a camera."
+        description={mode === 'quick' ? 'Turn your photos into a ready-to-post vertical video with text and a caption. No camera, no editing.' : 'Turn one idea into a hook, storyboard, voiceover script and a vertical preview — without picking up a camera.'}
         actions={
           <>
             {savedStatus && editingId && (
               <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted shadow-soft">
                 Editing <StatusBadge status={savedStatus} />
               </span>
+            )}
+            {mode === 'advanced' && (
+              <Button variant="ghost" onClick={() => switchMode('quick')}>
+                <Sparkles className="h-4 w-4" aria-hidden="true" />Quick Reel
+              </Button>
             )}
             <Button variant="secondary" onClick={() => setResetOpen(true)}>
               <RotateCcw className="h-4 w-4" aria-hidden="true" />Start over
@@ -670,7 +775,7 @@ export function ReelCreator() {
         </div>
       )}
 
-      <div className="mb-5 flex items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-soft sm:gap-1.5" role="tablist" aria-label="Reel creation steps">
+      <div className={cn("mb-5 flex items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-soft sm:gap-1.5", quickScreen && "hidden")} role="tablist" aria-label="Reel creation steps">
         {STEPS.map((item) => {
           const Icon = item.icon;
           const active = step === item.n;
@@ -698,12 +803,61 @@ export function ReelCreator() {
         })}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className={cn('grid gap-5', !quickScreen && 'xl:grid-cols-[minmax(0,1fr)_380px]')}>
         <div className="min-w-0">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
+              {quickBriefScreen && (
+                <div className="mx-auto w-full max-w-4xl">
+                  <QuickReelBrief
+                    offerings={offerings}
+                    loading={offeringsLoading}
+                    selectedKey={offeringSel}
+                    onSelectOffering={setOfferingSel}
+                    photos={imageMedia}
+                    maxPhotos={MAX_QUICK_PHOTOS}
+                    onAddPhotos={addQuickPhotos}
+                    onRemovePhoto={removeMedia}
+                    onUseProductPhoto={(offering) => void useProductPhoto(offering)}
+                    chip={quickChip}
+                    onChip={setQuickChip}
+                    text={quickText}
+                    onText={setQuickText}
+                    offer={quickOffer}
+                    onOffer={setQuickOffer}
+                    error={quickError}
+                    generating={generating}
+                    credits={credits}
+                    onGenerate={() => void handleQuickGenerate()}
+                    onSwitchToDetailed={() => switchMode('advanced')}
+                    onError={setQuickError}
+                  />
+                </div>
+              )}
+              {quickResultScreen && (
+                <div className="mx-auto w-full max-w-4xl">
+                  <QuickReelResult
+                    business={business}
+                    reel={previewReel}
+                    hookOptions={hookOptions}
+                    hook={hook}
+                    onSelectHook={selectHook}
+                    scenes={scenes}
+                    onSceneText={(index, text) => updateScene(index, { onScreenText: text })}
+                    caption={caption}
+                    onCaption={setCaption}
+                    generating={generating}
+                    credits={credits}
+                    onRegenerate={() => void handleQuickGenerate()}
+                    onContinue={() => { setStep(4); setMaxStep(4); }}
+                    onCustomize={() => { setQuickMore(true); setMaxStep(4); }}
+                    onBack={() => setStep(1)}
+                  />
+                </div>
+              )}
+
               {/* STEP 1 */}
-              {step === 1 && (
+              {step === 1 && !quickFlow && (
                 <section className="card p-5 sm:p-6" aria-label="Reel details">
                   <div className="mb-5">
                     <span className="eyebrow">Step 1 of 4</span>
@@ -832,7 +986,7 @@ export function ReelCreator() {
               )}
 
               {/* STEP 2 */}
-              {step === 2 && (
+              {step === 2 && !quickFlow && (
                 <div className="space-y-5">
                   {generating ? (
                     <section className="card p-5 sm:p-6" aria-label="Generating script" aria-busy="true">
@@ -1223,7 +1377,7 @@ export function ReelCreator() {
                   </section>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Button variant="secondary" onClick={() => setStep(3)}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to media</Button>
+                    <Button variant="secondary" onClick={() => setStep(quickFlow ? 2 : 3)}><ArrowLeft className="h-4 w-4" aria-hidden="true" />{quickFlow ? 'Back to your Reel' : 'Back to media'}</Button>
                     <button type="button" onClick={() => setStep(2)} className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-600 transition hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-white/5">Edit script</button>
                   </div>
                 </div>
@@ -1233,7 +1387,7 @@ export function ReelCreator() {
         </div>
 
         <aside className="min-w-0 xl:sticky xl:top-[96px] xl:self-start">
-          {showPlayerAside ? (
+          {quickScreen ? null : showPlayerAside ? (
             <div>
               <div className="mb-3 flex items-center justify-between gap-2 px-1">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">

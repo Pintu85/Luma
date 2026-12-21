@@ -36,7 +36,7 @@ import { Select } from '@/components/ui/Select';
 import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { InstagramPreviewCard } from '@/components/creative/InstagramPreviewCard';
-import { FormatGrid, OfferingPicker } from '@/components/creative/BriefPicker';
+import { FormatGrid, OfferingPicker, PhotoFeedback, type PhotoResult } from '@/components/creative/BriefPicker';
 import { POST_REFINE_OPTIONS, RefinePanel, approvedCaptionCount } from '@/components/creative/RefinePanel';
 import { useOfferings, usePlaybooks } from '@/hooks/useBriefOptions';
 import { findPostType, offeringKey, offeringNeedFor } from '@/lib/playbooks';
@@ -122,6 +122,8 @@ export function PostCreator() {
   );
   const [offeringError, setOfferingError] = useState('');
   const [tip, setTip] = useState('');
+  const [usePhoto, setUsePhoto] = useState(true);
+  const [photoResult, setPhotoResult] = useState<PhotoResult | null>(null);
 
   const [captions, setCaptions] = useState<string[]>(initialPost ? [initialPost.caption] : []);
   const [hashtagPool, setHashtagPool] = useState<string[]>(initialPost?.hashtags ?? []);
@@ -266,9 +268,15 @@ export function PostCreator() {
         feedback,
         previousVersion: feedback && currentCaption ? currentVersionText() : undefined,
         useBrandVoice: voiceEnabled,
+        usePhoto,
       });
       setCaptions(result.captions);
       setTip(result.tip ?? '');
+      setPhotoResult({
+        requested: Boolean(selectedOffering?.imageUrl) && usePhoto && authMode === 'api' && dataMode === 'real',
+        used: Boolean(result.usedPhoto),
+        note: result.photoNote ?? '',
+      });
       setHashtagPool(result.hashtags);
       setHashtags(result.hashtags);
       setIdeas(result.ideas);
@@ -724,6 +732,8 @@ export function PostCreator() {
                           onChange={(key) => { setOfferingSel(key); setOfferingError(''); }}
                           need={offeringNeed}
                           error={offeringError}
+                          usePhoto={usePhoto}
+                          onUsePhotoChange={setUsePhoto}
                         />
                       </div>
                     )}
@@ -908,6 +918,8 @@ export function PostCreator() {
                           })}
                         </div>
                       </section>
+
+                      <PhotoFeedback result={photoResult} />
 
                       <RefinePanel
                         options={POST_REFINE_OPTIONS}

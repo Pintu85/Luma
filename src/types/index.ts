@@ -250,6 +250,8 @@ export interface PostBrief {
   feedback?: string;
   previousVersion?: string;
   useBrandVoice?: boolean;
+  /** Let a vision AI look at the featured product's photo. Default true. */
+  usePhoto?: boolean;
 }
 
 export interface GeneratedPostCopy {
@@ -260,6 +262,10 @@ export interface GeneratedPostCopy {
   ctas: string[];
   /** Why the post should work, plus one practical tip. */
   tip?: string;
+  /** Feedback on the product photo, when the AI looked at it. */
+  photoNote?: string;
+  /** True when the AI actually saw the product photo. */
+  usedPhoto?: boolean;
 }
 
 export interface ReelBrief {
@@ -276,6 +282,7 @@ export interface ReelBrief {
   feedback?: string;
   previousVersion?: string;
   useBrandVoice?: boolean;
+  usePhoto?: boolean;
 }
 
 export interface GeneratedReel {
@@ -290,6 +297,8 @@ export interface GeneratedReel {
   cta: string;
   /** The single most important filming tip. */
   tip?: string;
+  photoNote?: string;
+  usedPhoto?: boolean;
 }
 
 export interface ChatMessage {

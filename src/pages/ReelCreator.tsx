@@ -39,7 +39,7 @@ import { Select } from '@/components/ui/Select';
 import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { ReelPlayer } from '@/components/creative/ReelPlayer';
-import { FormatGrid, OfferingPicker } from '@/components/creative/BriefPicker';
+import { FormatGrid, OfferingPicker, PhotoFeedback, type PhotoResult } from '@/components/creative/BriefPicker';
 import { REEL_REFINE_OPTIONS, RefinePanel, approvedCaptionCount } from '@/components/creative/RefinePanel';
 import { useOfferings, usePlaybooks } from '@/hooks/useBriefOptions';
 import { findReelTemplate, offeringKey } from '@/lib/playbooks';
@@ -138,6 +138,8 @@ export function ReelCreator() {
     initialReel?.offering ? offeringKey(initialReel.offering.source, initialReel.offering.id) : null,
   );
   const [tip, setTip] = useState('');
+  const [usePhoto, setUsePhoto] = useState(true);
+  const [photoResult, setPhotoResult] = useState<PhotoResult | null>(null);
 
   const [hasScript, setHasScript] = useState(Boolean(initialReel));
   const [step, setStep] = useState(initialReel ? 4 : 1);
@@ -273,9 +275,15 @@ export function ReelCreator() {
         feedback,
         previousVersion: feedback && scenes.length > 0 ? currentVersionText() : undefined,
         useBrandVoice: voiceEnabled,
+        usePhoto,
       });
       setTitle(result.title);
       setTip(result.tip ?? '');
+      setPhotoResult({
+        requested: Boolean(selectedOffering?.imageUrl) && usePhoto && authMode === 'api' && dataMode === 'real',
+        used: Boolean(result.usedPhoto),
+        note: result.photoNote ?? '',
+      });
       setHook(result.hook);
       setHookOptions(result.hookOptions.length > 0 ? result.hookOptions : [result.hook]);
       setScenes(result.scenes);
@@ -751,6 +759,8 @@ export function ReelCreator() {
                         value={offeringSel}
                         onChange={setOfferingSel}
                         need="optional"
+                        usePhoto={usePhoto}
+                        onUsePhotoChange={setUsePhoto}
                       />
                     </div>
 
@@ -942,6 +952,8 @@ export function ReelCreator() {
                       </section>
 
                       {/* Caption + hashtags + audio */}
+                      <PhotoFeedback result={photoResult} />
+
                       <RefinePanel
                         options={REEL_REFINE_OPTIONS}
                         onRefine={(instruction) => void handleGenerate(true, instruction)}

@@ -38,6 +38,7 @@ interface ApiReel {
   music?: string;
   cta?: string;
   tip?: string | null;
+  photoNote?: string | null;
 }
 
 export interface PlaybooksResult {
@@ -63,7 +64,7 @@ export function fetchAiStatus(token: string): Promise<AiStatus> {
 }
 
 export async function generatePostCopyApi(token: string, brief: PostBrief): Promise<AiResult<GeneratedPostCopy>> {
-  const res = await apiRequest<{ data: Partial<GeneratedPostCopy> | null; credits: number; provider: string; model: string }>(
+  const res = await apiRequest<{ data: Partial<GeneratedPostCopy> | null; credits: number; provider: string; model: string; usedPhoto?: boolean }>(
     '/api/ai/post-copy',
     {
       method: 'POST',
@@ -83,6 +84,7 @@ export async function generatePostCopyApi(token: string, brief: PostBrief): Prom
         feedback: brief.feedback || null,
         previousVersion: brief.previousVersion || null,
         useBrandVoice: brief.useBrandVoice ?? true,
+        usePhoto: brief.usePhoto ?? true,
       },
     },
   );
@@ -95,6 +97,8 @@ export async function generatePostCopyApi(token: string, brief: PostBrief): Prom
       headlines: res.data?.headlines ?? fallback.headlines,
       ctas: res.data?.ctas ?? fallback.ctas,
       tip: res.data?.tip ?? undefined,
+      photoNote: res.data?.photoNote ?? undefined,
+      usedPhoto: res.usedPhoto ?? false,
     },
     credits: res.credits,
     provider: res.provider,
@@ -103,7 +107,7 @@ export async function generatePostCopyApi(token: string, brief: PostBrief): Prom
 }
 
 export async function generateReelApi(token: string, brief: ReelBrief): Promise<AiResult<GeneratedReel>> {
-  const res = await apiRequest<{ data: ApiReel | null; credits: number; provider: string; model: string }>(
+  const res = await apiRequest<{ data: ApiReel | null; credits: number; provider: string; model: string; usedPhoto?: boolean }>(
     '/api/ai/reel',
     {
       method: 'POST',
@@ -122,6 +126,7 @@ export async function generateReelApi(token: string, brief: ReelBrief): Promise<
         feedback: brief.feedback || null,
         previousVersion: brief.previousVersion || null,
         useBrandVoice: brief.useBrandVoice ?? true,
+        usePhoto: brief.usePhoto ?? true,
       },
     },
   );
@@ -146,6 +151,8 @@ export async function generateReelApi(token: string, brief: ReelBrief): Promise<
       music: data.music ?? '',
       cta: data.cta ?? '',
       tip: data.tip ?? undefined,
+      photoNote: data.photoNote ?? undefined,
+      usedPhoto: res.usedPhoto ?? false,
     },
     credits: res.credits,
     provider: res.provider,

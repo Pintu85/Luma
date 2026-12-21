@@ -96,6 +96,8 @@ export function OfferingPicker({
   onChange,
   need,
   error,
+  usePhoto,
+  onUsePhotoChange,
 }: {
   offerings: Offering[];
   loading: boolean;
@@ -103,6 +105,9 @@ export function OfferingPicker({
   onChange: (key: string | null) => void;
   need: OfferingNeed;
   error?: string;
+  /** Whether the AI may look at the product photo. Shown only when the product has one. */
+  usePhoto?: boolean;
+  onUsePhotoChange?: (next: boolean) => void;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -141,6 +146,19 @@ export function OfferingPicker({
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
+        {selected.imageUrl && onUsePhotoChange ? (
+          <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={usePhoto ?? true}
+              onChange={(event) => onUsePhotoChange(event.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 rounded border-line accent-brand-600"
+            />
+            <span>
+              <span className="font-semibold text-ink">Let AI look at the product photo.</span> The copy can describe visible colours, patterns and details, and you get feedback on the photo.
+            </span>
+          </label>
+        ) : null}
         <p className="mt-1.5 text-xs text-muted">Luma uses this product's real name, price and details. It never invents offers.</p>
       </div>
     );
@@ -204,5 +222,34 @@ export function OfferingPicker({
       )}
       {error && <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
+  );
+}
+
+export interface PhotoResult {
+  /** The owner asked the AI to look at a product photo. */
+  requested: boolean;
+  /** The AI that answered actually saw it. */
+  used: boolean;
+  note: string;
+}
+
+/** What the AI thought of the product photo, or why it could not look at it this time. */
+export function PhotoFeedback({ result }: { result: PhotoResult | null }) {
+  if (!result?.requested) return null;
+  if (result.used && result.note) {
+    return (
+      <div className="flex gap-3 rounded-2xl border border-sky-200/70 bg-sky-50/70 p-4 dark:border-sky-500/25 dark:bg-sky-500/10" role="note">
+        <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" aria-hidden="true" />
+        <p className="text-[13px] leading-relaxed text-sky-950 dark:text-sky-50">
+          <span className="font-bold">About your photo: </span>{result.note}
+        </p>
+      </div>
+    );
+  }
+  if (result.used) return null;
+  return (
+    <p className="rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5 text-xs text-muted" role="note">
+      Luma could not look at the product photo this time (the photo could not be read, or the backup AI answered), so this copy is based on the product details only.
+    </p>
   );
 }

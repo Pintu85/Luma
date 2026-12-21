@@ -85,6 +85,7 @@ export async function generatePostCopyApi(token: string, brief: PostBrief): Prom
         previousVersion: brief.previousVersion || null,
         useBrandVoice: brief.useBrandVoice ?? true,
         usePhoto: brief.usePhoto ?? true,
+        photoDataUrl: brief.photoDataUrl || null,
       },
     },
   );
@@ -98,6 +99,7 @@ export async function generatePostCopyApi(token: string, brief: PostBrief): Prom
       ctas: res.data?.ctas ?? fallback.ctas,
       tip: res.data?.tip ?? undefined,
       photoNote: res.data?.photoNote ?? undefined,
+      badges: res.data?.badges ?? undefined,
       usedPhoto: res.usedPhoto ?? false,
     },
     credits: res.credits,
@@ -127,6 +129,7 @@ export async function generateReelApi(token: string, brief: ReelBrief): Promise<
         previousVersion: brief.previousVersion || null,
         useBrandVoice: brief.useBrandVoice ?? true,
         usePhoto: brief.usePhoto ?? true,
+        photoDataUrl: brief.photoDataUrl || null,
       },
     },
   );

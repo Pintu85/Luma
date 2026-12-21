@@ -36,6 +36,9 @@ import { Select } from '@/components/ui/Select';
 import { StockPhotoPicker } from '@/components/ui/StockPhotoPicker';
 import { StatusBadge } from '@/components/ui/Badge';
 import { InstagramPreviewCard } from '@/components/creative/InstagramPreviewCard';
+import { QuickBrief } from '@/components/creative/QuickBrief';
+import { QuickResult } from '@/components/creative/QuickResult';
+import { QUICK_CHIPS, buildLooks, parseOffer, photoTone, type QuickChipId, type QuickLook } from '@/lib/quickPost';
 import { FormatGrid, OfferingPicker, PhotoFeedback, type PhotoResult } from '@/components/creative/BriefPicker';
 import { POST_REFINE_OPTIONS, RefinePanel, approvedCaptionCount } from '@/components/creative/RefinePanel';
 import { useOfferings, usePlaybooks } from '@/hooks/useBriefOptions';
@@ -69,8 +72,18 @@ import { publishPostToInstagram } from '@/services/metaApi';
 import { publishToFacebook, scheduleFacebookPost } from '@/services/facebookApi';
 import { DestinationPicker, type PublishDestinationSelection } from '@/components/social/DestinationPicker';
 import { renderPostDesignToJpeg } from '@/lib/renderPostImage';
+import { formatProductPrice, loadProductPhotoDataUrl } from '@/lib/productPhoto';
 import { useAppStore } from '@/store/useAppStore';
-import type { ContentPost, ContentStatus, DesignFont, Objective, OfferingRef, PostDesign, PostTemplateId, TextAlign, Tone } from '@/types';
+import type { ContentPost, ContentStatus, DesignFont, GeneratedPostCopy, Objective, OfferingRef, PostDesign, PostTemplateId, TextAlign, Tone } from '@/types';
+
+const MODE_KEY = 'luma.postcreator.mode';
+
+interface QuickOverride {
+  topic: string;
+  category: string;
+  objective: Objective;
+  photoDataUrl: string | null;
+}
 
 const STEPS = [
   { n: 1, label: 'Post details', icon: FileText },
@@ -131,6 +144,25 @@ export function PostCreator() {
   const [ideas, setIdeas] = useState<string[]>([]);
   const [headlines, setHeadlines] = useState<string[]>(initialPost ? [initialPost.headline] : []);
   const [ctas, setCtas] = useState<string[]>(initialPost ? [initialPost.cta] : []);
+  const [badges, setBadges] = useState<string[]>([]);
+
+  // Quick post: a photo, a purpose and a line of text instead of the long form.
+  const [mode, setMode] = useState<'quick' | 'advanced'>(() => {
+    if (initialPost) return 'advanced';
+    try {
+      return window.localStorage.getItem(MODE_KEY) === 'advanced' ? 'advanced' : 'quick';
+    } catch {
+      return 'quick';
+    }
+  });
+  const [quickMore, setQuickMore] = useState(false);
+  const [quickChip, setQuickChip] = useState<QuickChipId>('new');
+  const [quickText, setQuickText] = useState('');
+  const [quickOffer, setQuickOffer] = useState('');
+  const [quickPhoto, setQuickPhoto] = useState<string | null>(null);
+  const [quickError, setQuickError] = useState('');
+  const [looks, setLooks] = useState<QuickLook[]>([]);
+  const [lookId, setLookId] = useState('');
   const [selectedCaption, setSelectedCaption] = useState(0);
   const [selectedHeadline, setSelectedHeadline] = useState(0);
   const [selectedCta, setSelectedCta] = useState(0);
@@ -184,6 +216,10 @@ export function PostCreator() {
   const currentCaption = captions[selectedCaption] ?? captions[0] ?? '';
   const currentHeadline = headlines[selectedHeadline] ?? headlines[0] ?? '';
   const currentCta = ctas[selectedCta] ?? ctas[0] ?? '';
+  const quickFlow = mode === 'quick' && !editingId;
+  const quickBriefScreen = quickFlow && step === 1;
+  const quickResultScreen = quickFlow && step === 2 && !quickMore;
+  const quickScreen = quickBriefScreen || quickResultScreen;
   const showPreviewAside = step !== 1 && (hasCopy || captions.length > 0);
   const credits = settings.ai.credits;
   const aiNotConfigured = authMode === 'api' && dataMode === 'real' && aiStatus !== null && !aiStatus.configured;
@@ -221,9 +257,9 @@ export function PostCreator() {
       currentCta && `Call to action: ${currentCta}`,
     ].filter(Boolean).join('\n').slice(0, 3500);
 
-  const handleGenerate = async (isRegenerate = false, feedback?: string) => {
+  const handleGenerate = async (isRegenerate = false, feedback?: string, override?: QuickOverride) => {
     if (generating) return;
-    const clean = topic.trim();
+    const clean = (override?.topic ?? topic).trim();
     if (offeringNeed === 'required' && !selectedOffering) {
       setOfferingError(`Pick the product for this ${postType?.name.toLowerCase() ?? 'post'}.`);
       setStep(1);
@@ -255,11 +291,11 @@ export function PostCreator() {
     try {
       const result = await ai.generatePostCopy({
         business,
-        category,
+        category: override?.category ?? category,
         topic: clean,
         audience,
         tone,
-        objective,
+        objective: override?.objective ?? objective,
         hashtagCount: settings.brand.hashtagCount,
         emojiUsage: settings.ai.emojiUsage,
         playbookId: playbook?.id,
@@ -269,6 +305,7 @@ export function PostCreator() {
         previousVersion: feedback && currentCaption ? currentVersionText() : undefined,
         useBrandVoice: voiceEnabled,
         usePhoto,
+        photoDataUrl: override?.photoDataUrl ?? undefined,
       });
       setCaptions(result.captions);
       setTip(result.tip ?? '');
@@ -285,12 +322,20 @@ export function PostCreator() {
       setSelectedCaption(0);
       setSelectedHeadline(0);
       setSelectedCta(0);
-      setDesign((previous) => ({
-        ...previous,
-        overlayTitle: result.headlines[0] ?? '',
-        overlayBody: truncate(result.captions[0] ?? '', 125),
-        overlayCta: result.ctas[0] ?? '',
-      }));
+      setBadges(result.badges ?? []);
+      if (quickFlow) {
+        await prepareLooks(result, override);
+      } else {
+        setDesign((previous) => ({
+          ...previous,
+          overlayTitle: result.headlines[0] ?? '',
+          overlayBody: truncate(result.captions[0] ?? '', 125),
+          overlayCta: result.ctas[0] ?? '',
+          overlayBadge: result.badges?.[0] ?? previous.overlayBadge ?? '',
+          overlayPrice: selectedOffering ? formatProductPrice(selectedOffering.price, selectedOffering.currency) : previous.overlayPrice ?? '',
+        }));
+        if (selectedOffering?.imageUrl && !design.uploadImage) void applyProductPhoto(selectedOffering.imageUrl, true);
+      }
       setHasCopy(true);
       setMaxStep(4);
       toast(
@@ -340,6 +385,74 @@ export function PostCreator() {
     toast('Idea moved to your topic. Generate again to refresh the copy.', 'info');
   };
 
+  /** Builds four finished looks from the generated copy, the photo and the owner's offer text. */
+  const prepareLooks = async (result: GeneratedPostCopy, override?: QuickOverride) => {
+    let photo: string | null = override?.photoDataUrl ?? null;
+    if (!photo && selectedOffering?.imageUrl) {
+      try {
+        photo = await loadProductPhotoDataUrl(selectedOffering.imageUrl);
+      } catch {
+        toast('Your product photo could not be placed in the design, so the post uses a plain background.', 'info');
+      }
+    }
+    const tone = photo ? await photoTone(photo) : null;
+    const offer = parseOffer(quickOffer);
+    const productPrice = selectedOffering ? formatProductPrice(selectedOffering.price, selectedOffering.currency) : '';
+    const built = buildLooks(tone, Boolean(photo), business);
+    setLooks(built);
+    setLookId(built[0].id);
+    setDesign((previous) => ({
+      ...DEFAULT_DESIGN,
+      format: previous.format,
+      ...built[0].patch,
+      uploadImage: photo,
+      overlayTitle: result.headlines[0] ?? '',
+      overlayBody: truncate(result.captions[0] ?? '', 125),
+      overlayCta: result.ctas[0] ?? '',
+      overlayBadge: offer.badge || (result.badges?.[0] ?? ''),
+      overlayPrice: offer.price || productPrice,
+    }));
+  };
+
+  const handleQuickGenerate = async () => {
+    if (generating) return;
+    const text = quickText.trim();
+    if (!quickPhoto && !selectedOffering) {
+      setQuickError('Choose one of your products or upload a photo first.');
+      return;
+    }
+    if (!selectedOffering && text.length < 10) {
+      setQuickError('Add a few words about it, for example "Men\'s black steel watch".');
+      return;
+    }
+    setQuickError('');
+    setQuickMore(false);
+    const chip = QUICK_CHIPS.find((item) => item.id === quickChip) ?? QUICK_CHIPS[0];
+    const offerText = quickOffer.trim();
+    const composed = [chip.topic, text, offerText && `Offer or price: ${offerText}`].filter(Boolean).join('. ').slice(0, 300);
+    await handleGenerate(false, undefined, { topic: composed, category: chip.category, objective: chip.objective, photoDataUrl: quickPhoto });
+  };
+
+  const selectLook = (look: QuickLook) => {
+    setLookId(look.id);
+    setDesign((previous) => ({ ...previous, ...look.patch }));
+  };
+
+  const editQuickCaption = (value: string) => {
+    setCaptions((previous) => previous.map((item, index) => (index === selectedCaption ? value : item)));
+  };
+
+  const switchMode = (next: 'quick' | 'advanced') => {
+    setMode(next);
+    setQuickMore(false);
+    setStep(1);
+    try {
+      window.localStorage.setItem(MODE_KEY, next);
+    } catch {
+      /* the choice just will not be remembered */
+    }
+  };
+
   const updateDesign = <K extends keyof PostDesign>(key: K, value: PostDesign[K]) => {
     setDesign((previous) => ({ ...previous, [key]: value }));
   };
@@ -353,7 +466,25 @@ export function PostCreator() {
   };
 
   const selectBackground = (background: string, textColor: string) => {
-    setDesign((previous) => ({ ...previous, background, textColor, sampleImage: null, uploadImage: null }));
+    setDesign((previous) =>
+      previous.templateId === 'showcase'
+        ? { ...previous, background, textColor }
+        : { ...previous, background, textColor, sampleImage: null, uploadImage: null },
+    );
+  };
+
+  /** Puts the selected product's own photo into the design, in the Product showcase layout. */
+  const applyProductPhoto = async (url: string, quiet = false) => {
+    setUploadBusy(true);
+    try {
+      const dataUrl = await loadProductPhotoDataUrl(url);
+      setDesign((previous) => ({ ...previous, uploadImage: dataUrl, sampleImage: null, templateId: 'showcase' }));
+      if (!quiet) toast('Your product photo is now in the design.', 'success');
+    } catch (error) {
+      toast(quiet ? 'Could not place the product photo in the design. You can upload it in the design step.' : errorMessage(error), quiet ? 'info' : 'error');
+    } finally {
+      setUploadBusy(false);
+    }
   };
 
   const selectSampleImage = (src: string) => {
@@ -597,6 +728,14 @@ export function PostCreator() {
     setSelectedCta(0);
     setDesign({ ...DEFAULT_DESIGN });
     setHasCopy(false);
+    setLooks([]);
+    setLookId('');
+    setQuickText('');
+    setQuickOffer('');
+    setQuickPhoto(null);
+    setQuickError('');
+    setQuickMore(false);
+    setOfferingSel(null);
     setStep(1);
     setMaxStep(1);
     setTopicError('');
@@ -608,6 +747,8 @@ export function PostCreator() {
   };
 
   const imageActive = Boolean(design.uploadImage || design.sampleImage);
+  /** A photo that fills the whole post forces white text; the Product showcase keeps your colours. */
+  const photoCovers = imageActive && design.templateId !== 'showcase';
   const selectedTemplate = POST_TEMPLATES.find((template) => template.id === design.templateId);
   const selectedFormat = POST_FORMATS.find((format) => format.id === design.format);
 
@@ -625,6 +766,12 @@ export function PostCreator() {
                 Editing <StatusBadge status={savedStatus} />
               </span>
             )}
+            {mode === 'advanced' && !editingId && (
+              <Button variant="ghost" onClick={() => switchMode('quick')}>
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                Quick post
+              </Button>
+            )}
             <Button variant="secondary" onClick={() => setResetOpen(true)}>
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Start over
@@ -640,7 +787,7 @@ export function PostCreator() {
       )}
 
       {/* Stepper */}
-      <div className="mb-5 flex items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-soft sm:gap-1.5" role="tablist" aria-label="Post creation steps">
+      <div className={cn('mb-5 flex items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-soft sm:gap-1.5', quickScreen && 'hidden')} role="tablist" aria-label="Post creation steps">
         {STEPS.map((item) => {
           const Icon = item.icon;
           const active = step === item.n;
@@ -672,7 +819,7 @@ export function PostCreator() {
         })}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={cn('grid gap-5', !quickScreen && 'xl:grid-cols-[minmax(0,1fr)_400px]')}>
         <div className="min-w-0">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -682,8 +829,59 @@ export function PostCreator() {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
+              {/* QUICK POST */}
+              {quickBriefScreen && (
+                <div className="mx-auto w-full max-w-4xl">
+                  <QuickBrief
+                    offerings={offerings}
+                    loading={offeringsLoading}
+                    selectedKey={offeringSel}
+                    onSelectOffering={(key) => { setOfferingSel(key); setOfferingError(''); setQuickError(''); }}
+                    photo={quickPhoto}
+                    onPhoto={(value) => { setQuickPhoto(value); setQuickError(''); }}
+                    chip={quickChip}
+                    onChip={setQuickChip}
+                    text={quickText}
+                    onText={(value) => { setQuickText(value); setQuickError(''); }}
+                    offer={quickOffer}
+                    onOffer={setQuickOffer}
+                    error={quickError}
+                    generating={generating}
+                    credits={credits}
+                    onGenerate={() => void handleQuickGenerate()}
+                    onSwitchToDetailed={() => switchMode('advanced')}
+                    onError={setQuickError}
+                  />
+                </div>
+              )}
+              {quickResultScreen && (
+                <div className="mx-auto w-full max-w-3xl">
+                  <QuickResult
+                    business={business}
+                    design={design}
+                    looks={looks}
+                    lookId={lookId}
+                    onSelectLook={selectLook}
+                    captions={captions}
+                    selectedCaption={selectedCaption}
+                    onSelectCaption={setSelectedCaption}
+                    onEditCaption={editQuickCaption}
+                    hashtags={hashtags}
+                    badges={badges}
+                    onDesign={updateDesign}
+                    generating={generating}
+                    credits={credits}
+                    onRegenerate={() => void handleQuickGenerate()}
+                    onContinue={() => { setStep(4); setMaxStep(4); }}
+                    onCustomize={() => { setStep(3); setMaxStep(4); }}
+                    onMoreOptions={() => { setQuickMore(true); setMaxStep(4); }}
+                    onBack={() => setStep(1)}
+                  />
+                </div>
+              )}
+
               {/* STEP 1 */}
-              {step === 1 && (
+              {step === 1 && !quickFlow && (
                 <section className="card p-5 sm:p-6" aria-label="Post details">
                   <div className="mb-5">
                     <span className="eyebrow">Step 1 of 4</span>
@@ -832,7 +1030,7 @@ export function PostCreator() {
               )}
 
               {/* STEP 2 */}
-              {step === 2 && (
+              {step === 2 && !quickResultScreen && (
                 <div className="space-y-5">
                   {generating ? (
                     <section className="card p-5 sm:p-6" aria-label="Generating copy" aria-busy="true">
@@ -1107,11 +1305,11 @@ export function PostCreator() {
                     <div className="mt-5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="label mb-0">Background colour</span>
-                        {imageActive && <span className="text-[11px] text-muted">Picking a colour removes the image.</span>}
+                        {photoCovers && <span className="text-[11px] text-muted">Picking a colour removes the image.</span>}
                       </div>
                       <div className="mt-2.5 flex flex-wrap gap-2.5">
                         {DESIGN_BACKGROUNDS.map((background) => {
-                          const selected = design.background === background.value && !imageActive;
+                          const selected = design.background === background.value && !photoCovers;
                           return (
                             <button key={background.name} type="button" onClick={() => selectBackground(background.value, background.text)} title={background.name} aria-label={`Background: ${background.name}`} aria-pressed={selected} className={cn('relative h-10 w-10 rounded-xl border border-black/5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)] transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25', selected && 'ring-2 ring-brand-500 ring-offset-2 ring-offset-surface')} style={{ background: background.value }}>
                               {selected && <Check className="absolute inset-0 m-auto h-4 w-4 drop-shadow" style={{ color: background.text }} aria-hidden="true" />}
@@ -1141,12 +1339,12 @@ export function PostCreator() {
                       <div className="sm:col-span-2">
                         <label htmlFor="design-text-color" className="label">Text colour</label>
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <input id="design-text-color" type="color" value={design.textColor} onChange={(event) => updateDesign('textColor', event.target.value)} className="h-10 w-12 rounded-xl border border-line" disabled={imageActive} />
+                          <input id="design-text-color" type="color" value={design.textColor} onChange={(event) => updateDesign('textColor', event.target.value)} className="h-10 w-12 rounded-xl border border-line" disabled={photoCovers} />
                           <span className="font-mono text-xs font-bold uppercase text-muted">{design.textColor}</span>
-                          <button type="button" disabled={imageActive} onClick={() => { const palette = DESIGN_BACKGROUNDS.find((item) => item.value === design.background); updateDesign('textColor', palette?.text ?? '#241454'); }} className="rounded-lg border border-line px-2.5 py-1.5 text-[11px] font-bold text-muted transition hover:border-brand-200 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40">
+                          <button type="button" disabled={photoCovers} onClick={() => { const palette = DESIGN_BACKGROUNDS.find((item) => item.value === design.background); updateDesign('textColor', palette?.text ?? '#241454'); }} className="rounded-lg border border-line px-2.5 py-1.5 text-[11px] font-bold text-muted transition hover:border-brand-200 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40">
                             Auto contrast
                           </button>
-                          {imageActive && <span className="text-[11px] text-muted">Images use white text for contrast.</span>}
+                          {photoCovers && <span className="text-[11px] text-muted">Images use white text for contrast.</span>}
                         </div>
                       </div>
                     </div>
@@ -1212,6 +1410,41 @@ export function PostCreator() {
                         <label htmlFor="overlay-cta" className="label">Call to action</label>
                         <input id="overlay-cta" value={design.overlayCta} onChange={(event) => updateDesign('overlayCta', event.target.value)} maxLength={40} placeholder="e.g. Order today — link in bio" className="input" />
                       </div>
+                      {design.templateId === 'showcase' && (
+                        <>
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <label htmlFor="overlay-badge" className="label">Offer sticker</label>
+                              <span className="mb-1.5 text-[11px] tabular-nums text-muted">{(design.overlayBadge ?? '').length}/18</span>
+                            </div>
+                            <input id="overlay-badge" value={design.overlayBadge ?? ''} onChange={(event) => updateDesign('overlayBadge', event.target.value.toUpperCase())} maxLength={18} placeholder="e.g. NEW ARRIVAL or 40% OFF" className="input" />
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {[...badges, '40% OFF', 'FLAT 30% OFF', 'SALE'].filter((value, index, all) => all.indexOf(value) === index).slice(0, 6).map((value) => (
+                                <button key={value} type="button" onClick={() => updateDesign('overlayBadge', value)} className={cn('rounded-full border px-2.5 py-1 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30', design.overlayBadge === value ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-white/5 dark:text-brand-200' : 'border-line text-muted hover:border-brand-200 hover:text-ink')}>
+                                  {value}
+                                </button>
+                              ))}
+                              {(design.overlayBadge ?? '') && (
+                                <button type="button" onClick={() => updateDesign('overlayBadge', '')} className="rounded-full px-2 py-1 text-[11px] font-bold text-muted underline-offset-2 hover:text-ink hover:underline">No sticker</button>
+                              )}
+                            </div>
+                            <p className="help">Only add a discount that is really running. The AI never invents one.</p>
+                          </div>
+                          <div>
+                            <label htmlFor="overlay-price" className="label">Price on the design</label>
+                            <input id="overlay-price" value={design.overlayPrice ?? ''} onChange={(event) => updateDesign('overlayPrice', event.target.value)} maxLength={16} placeholder="e.g. ₹1,099 (leave empty to hide)" className="input" />
+                          </div>
+                        </>
+                      )}
+                      {selectedOffering?.imageUrl && (
+                        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface2/40 p-3">
+                          <img src={selectedOffering.imageUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                          <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted">Use the photo of <span className="font-semibold text-ink">{selectedOffering.name}</span> as the hero of this post.</p>
+                          <Button variant="secondary" size="sm" onClick={() => void applyProductPhoto(selectedOffering.imageUrl)} disabled={uploadBusy}>
+                            {uploadBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}Use product photo
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </section>
 
@@ -1309,7 +1542,7 @@ export function PostCreator() {
                   </section>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Button variant="secondary" onClick={() => setStep(3)}>
+                    <Button variant="secondary" onClick={() => setStep(quickFlow && !quickMore ? 2 : 3)}>
                       <ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to design
                     </Button>
                     <button type="button" onClick={() => setStep(2)} className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-600 transition hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-white/5">
@@ -1323,7 +1556,7 @@ export function PostCreator() {
         </div>
 
         {/* Right column */}
-        <aside className="min-w-0 xl:sticky xl:top-[96px] xl:self-start">
+        <aside className={cn('min-w-0 xl:sticky xl:top-[96px] xl:self-start', quickScreen && 'hidden')}>
           {showPreviewAside ? (
             <div>
               <div className="mb-3 flex items-center justify-between gap-2 px-1">

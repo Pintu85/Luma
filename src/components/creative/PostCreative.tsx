@@ -45,9 +45,106 @@ export function PostCreative({ design, business, mini = false, className }: Post
 
   const rootStyle: CSSProperties = {
     background: design.background,
+    color: fg,
     fontFamily: fontCss,
     containerType: 'inline-size',
   };
+
+  if (design.templateId === 'showcase') {
+    const sFg = design.textColor;
+    const sSoft = rgba(sFg, 0.7);
+    const sInverse = sFg.toUpperCase() === '#FFFFFF' ? '#171326' : '#ffffff';
+    const badge = design.overlayBadge?.trim() ?? '';
+    const price = design.overlayPrice?.trim() ?? '';
+    const centered = design.align === 'center';
+    const rightAligned = design.align === 'right';
+    const textAlign = centered ? 'items-center text-center' : rightAligned ? 'items-end text-right' : 'items-start text-left';
+    const rowAlign = centered ? 'justify-center' : rightAligned ? 'justify-end' : 'justify-start';
+
+    const photoCard = (
+      <div className="relative min-h-0 min-w-0 flex-1">
+        <div
+          className="absolute inset-0 overflow-hidden rounded-[4.2cqw] bg-white/40"
+          style={{ boxShadow: `0 3cqw 9cqw ${rgba(sFg, 0.28)}` }}
+        >
+          {imageSrc ? (
+            <img src={imageSrc} alt="" className="h-full w-full object-cover" draggable={false} />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-center text-[2.6cqw] font-bold" style={{ color: sSoft }}>
+              Add your product photo
+            </div>
+          )}
+        </div>
+        {badge && (
+          <span
+            className={cn(
+              'absolute z-10 max-w-[70%] rotate-[7deg] rounded-full font-extrabold uppercase leading-none tracking-[0.04em]',
+              isLandscape ? '-right-[1.2cqw] -top-[1.6cqw] px-[2.4cqw] py-[1.4cqw] text-[2.1cqw]' : '-right-[2cqw] -top-[2.4cqw] px-[4cqw] py-[2.3cqw] text-[3.4cqw]',
+            )}
+            style={{ backgroundColor: sFg, color: sInverse, boxShadow: `0 1.2cqw 3cqw ${rgba(sFg, 0.35)}` }}
+          >
+            <span className="line-clamp-1">{badge}</span>
+          </span>
+        )}
+      </div>
+    );
+
+    const textBlock = (
+      <div className={cn('flex shrink-0 flex-col', isLandscape ? 'w-[46%] justify-center gap-[2.2cqw]' : 'gap-[2.2cqw]', textAlign)}>
+        <h2
+          className={cn(
+            'w-full',
+            isLandscape ? 'line-clamp-4 text-[5.6cqw] leading-[1.04]' : 'line-clamp-2 text-[8.2cqw] leading-[1.03]',
+            design.font === 'sans' ? 'font-extrabold tracking-[-0.04em]' : 'font-normal tracking-[-0.015em]',
+          )}
+        >
+          {title}
+        </h2>
+        {(price || cta) && (
+          <div className={cn('flex w-full flex-wrap items-center gap-x-[3cqw] gap-y-[1.6cqw]', rowAlign)}>
+            {price && (
+              <span className={cn('font-extrabold tracking-[-0.02em]', isLandscape ? 'text-[4.4cqw]' : 'text-[6.4cqw]')}>{price}</span>
+            )}
+            {cta && (
+              <span
+                className={cn(
+                  'inline-flex max-w-full items-center rounded-full font-bold leading-tight',
+                  isLandscape ? 'px-[3cqw] py-[1.5cqw] text-[1.9cqw]' : 'px-[4.2cqw] py-[2.1cqw] text-[2.6cqw]',
+                )}
+                style={{ backgroundColor: sFg, color: sInverse }}
+              >
+                <span className="line-clamp-1">{cta}</span>
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+
+    return (
+      <div className={cn('relative h-full w-full overflow-hidden', className)} style={{ ...rootStyle, color: sFg }}>
+        <div className="absolute -right-[16cqw] -top-[16cqw] h-[64cqw] w-[64cqw] rounded-full" style={{ background: rgba(sFg, 0.09) }} />
+        <div className="absolute -bottom-[18cqw] -left-[12cqw] h-[48cqw] w-[48cqw] rounded-full border-[2.4cqw]" style={{ borderColor: rgba(sFg, 0.1) }} />
+        <div className={cn('relative z-10 flex h-full w-full flex-col', isLandscape ? 'gap-[2.4cqw] p-[4.6cqw]' : 'gap-[3.4cqw] p-[6.6cqw]')}>
+          <div className="flex items-center gap-[1.5cqw] font-bold uppercase tracking-[0.22em]" style={{ color: sSoft, fontSize: isLandscape ? '1.6cqw' : '2.1cqw' }}>
+            <span className="h-[1.7cqw] w-[1.7cqw] shrink-0 rounded-full" style={{ backgroundColor: sFg }} />
+            <span className="line-clamp-1">{business.name}</span>
+          </div>
+          {isLandscape ? (
+            <div className="flex min-h-0 flex-1 items-stretch gap-[4cqw]">
+              {textBlock}
+              {photoCard}
+            </div>
+          ) : (
+            <>
+              {photoCard}
+              {textBlock}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (mini) {
     return (

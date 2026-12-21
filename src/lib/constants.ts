@@ -116,6 +116,7 @@ export const POST_TEMPLATES: Array<{
   name: string;
   description: string;
 }> = [
+  { id: 'showcase', name: 'Product showcase', description: 'Your product photo, front and centre' },
   { id: 'minimal', name: 'Minimal', description: 'Quiet type, plenty of air' },
   { id: 'bold', name: 'Bold block', description: 'Big type, strong impact' },
   { id: 'editorial', name: 'Editorial', description: 'Magazine-style serif' },
@@ -175,6 +176,8 @@ export const DEFAULT_DESIGN: PostDesign = {
   overlayTitle: '',
   overlayBody: '',
   overlayCta: '',
+  overlayBadge: '',
+  overlayPrice: '',
 };
 
 export const SAMPLE_TOPICS = [

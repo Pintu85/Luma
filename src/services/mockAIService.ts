@@ -153,7 +153,7 @@ function buildPostCopySync(brief: PostBrief): GeneratedPostCopy {
   const ideas = pickMany(T.ideas as string[], 4).map((item) => fill(item, vars));
   const hashtags = buildHashtags(brief.business, brief.category, vars, hashtagCount);
 
-  return { captions, hashtags, ideas, headlines, ctas };
+  return { captions, hashtags, ideas, headlines, ctas, badges: ['NEW ARRIVAL', 'JUST LANDED', 'NOW IN STORE'] };
 }
 
 function buildReelSync(brief: ReelBrief): GeneratedReel {

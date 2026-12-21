@@ -9,7 +9,7 @@ export type TextAlign = 'left' | 'center' | 'right';
 export type ReelDuration = 15 | 30 | 60;
 export type ReelStyle = 'Promotional' | 'Educational' | 'Cinematic' | 'Trending';
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type PostTemplateId = 'minimal' | 'bold' | 'editorial' | 'frame' | 'split' | 'overlay';
+export type PostTemplateId = 'minimal' | 'bold' | 'editorial' | 'frame' | 'split' | 'overlay' | 'showcase';
 export type DesignFont = 'sans' | 'display' | 'classic';
 export type ToastTone = 'success' | 'error' | 'info';
 
@@ -101,6 +101,10 @@ export interface PostDesign {
   overlayTitle: string;
   overlayBody: string;
   overlayCta: string;
+  /** Corner sticker for the Product showcase layout, e.g. NEW ARRIVAL or 40% OFF. */
+  overlayBadge?: string;
+  /** Price line for the Product showcase layout, e.g. ₹1,099. */
+  overlayPrice?: string;
 }
 
 export interface ContentPost {
@@ -252,6 +256,8 @@ export interface PostBrief {
   useBrandVoice?: boolean;
   /** Let a vision AI look at the featured product's photo. Default true. */
   usePhoto?: boolean;
+  /** A photo the owner uploaded (data URL) for the AI to look at, when no product is picked. */
+  photoDataUrl?: string;
 }
 
 export interface GeneratedPostCopy {
@@ -264,6 +270,8 @@ export interface GeneratedPostCopy {
   tip?: string;
   /** Feedback on the product photo, when the AI looked at it. */
   photoNote?: string;
+  /** Short sticker texts for the corner of the image (never an invented offer). */
+  badges?: string[];
   /** True when the AI actually saw the product photo. */
   usedPhoto?: boolean;
 }
@@ -283,6 +291,8 @@ export interface ReelBrief {
   previousVersion?: string;
   useBrandVoice?: boolean;
   usePhoto?: boolean;
+  /** A photo the owner uploaded, sent so the AI can look at it. */
+  photoDataUrl?: string | null;
 }
 
 export interface GeneratedReel {

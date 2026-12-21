@@ -1,18 +1,27 @@
-import { apiRequest } from '@/services/apiClient';
+import { API_BASE_URL, apiRequest } from '@/services/apiClient';
 import type { Product } from '@/types';
 
 export type ProductInput = Omit<Product, 'id' | 'businessId' | 'createdAt' | 'updatedAt'>;
+
+/** Photos saved on the Luma server come back as "/uploads/..."; the browser needs the full address to show them. */
+function withAbsoluteImage(product: Product): Product {
+  return product.imageUrl?.startsWith('/uploads/') ? { ...product, imageUrl: `${API_BASE_URL}${product.imageUrl}` } : product;
+}
+
+function withRelativeImage(input: ProductInput): ProductInput {
+  return input.imageUrl?.startsWith(`${API_BASE_URL}/uploads/`) ? { ...input, imageUrl: input.imageUrl.slice(API_BASE_URL.length) } : input;
+}
 
 function path(businessId: string, id?: string): string {
   return `/api/businesses/${businessId}/products${id ? `/${id}` : ''}`;
 }
 
 export async function fetchProducts(token: string, businessId: string): Promise<Product[]> {
-  return apiRequest<Product[]>(path(businessId), { token });
+  return (await apiRequest<Product[]>(path(businessId), { token })).map(withAbsoluteImage);
 }
 
 export async function createProductOnApi(token: string, businessId: string, input: ProductInput): Promise<Product> {
-  return apiRequest<Product>(path(businessId), { method: 'POST', token, body: input });
+  return withAbsoluteImage(await apiRequest<Product>(path(businessId), { method: 'POST', token, body: withRelativeImage(input) }));
 }
 
 export async function updateProductOnApi(
@@ -21,7 +30,7 @@ export async function updateProductOnApi(
   id: string,
   input: ProductInput,
 ): Promise<Product> {
-  return apiRequest<Product>(path(businessId, id), { method: 'PUT', token, body: input });
+  return withAbsoluteImage(await apiRequest<Product>(path(businessId, id), { method: 'PUT', token, body: withRelativeImage(input) }));
 }
 
 export async function deleteProductOnApi(token: string, businessId: string, id: string): Promise<void> {

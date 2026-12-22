@@ -10,6 +10,7 @@ import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { AdminUsers } from '@/pages/admin/AdminUsers';
 import { AdminLogin } from '@/pages/admin/AdminLogin';
 import { AdminIntegrations } from '@/pages/admin/AdminIntegrations';
+import { AdminBilling } from '@/pages/admin/AdminBilling';
 import { Billing } from '@/pages/Billing';
 import { CreativeStudio } from '@/pages/CreativeStudio';
 import { CalendarPage } from '@/pages/Calendar';
@@ -90,6 +91,7 @@ export default function App() {
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="integrations" element={<AdminIntegrations />} />
+          <Route path="billing" element={<AdminBilling />} />
         </Route>
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />

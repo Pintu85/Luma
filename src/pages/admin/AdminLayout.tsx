@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut, Plug, RefreshCw, ShieldCheck, Users } from 'lucide-react';
+import { CreditCard, LayoutDashboard, LogOut, Plug, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { clearAdminSession, fetchAdminIntegrations, readAdminSession, fetchAdminOverview, fetchAdminUsage, fetchAdminUsers } from '@/services/adminApi';
 import type { AdminIntegration, AdminOverview, AdminUsage, AdminUser } from '@/services/adminApi';
@@ -20,6 +20,7 @@ const MODULES = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Users', icon: Users, end: false },
   { to: '/admin/integrations', label: 'Integrations', icon: Plug, end: false },
+  { to: '/admin/billing', label: 'Billing', icon: CreditCard, end: false },
 ];
 
 /** A standalone admin shell: own sidebar, own header, no customer navigation. */

@@ -1,5 +1,6 @@
 import { apiRequest } from '@/services/apiClient';
 import type { ApiSession } from '@/services/authService';
+import type { FeatureLabel, Plan } from '@/services/subscriptionApi';
 
 /** The admin panel has its own session, separate from the customer login. Kept per tab, not remembered. */
 const ADMIN_SESSION_KEY = 'luma:adminSession';
@@ -86,3 +87,108 @@ export const saveAdminIntegration = (key: string, values: Record<string, string>
 export const createAdminUser = (input: SaveAdminUser) => adminRequest<AdminUser>('/api/admin/users', { method: 'POST', body: input });
 export const updateAdminUser = (id: string, input: SaveAdminUser) =>
   adminRequest<AdminUser>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'PUT', body: input });
+
+// ------------------------------------------------------------------ billing
+
+
+export interface AdminBillingOverview {
+  paymentsConfigured: boolean;
+  webhookConfigured: boolean;
+  testMode: boolean;
+  currency: string;
+  totalPayingUsers: number;
+  activeSubscriptions: number;
+  cancellingSubscriptions: number;
+  freeUsers: number;
+  expiredSubscriptions: number;
+  failedPayments: number;
+  revenue: { currency: string; amount: number; payments: number }[];
+}
+
+export interface AdminPlanInput {
+  code: string;
+  name: string;
+  description: string;
+  isActive: boolean;
+  sortOrder: number;
+  monthlyPrice: number | null;
+  yearlyPrice: number | null;
+  monthlyCredits: number;
+  maxBusinesses: number;
+  maxSocialAccounts: number;
+  features: string[];
+  highlights: string[];
+}
+
+export interface AdminPackage {
+  id: string;
+  code: string;
+  name: string;
+  credits: number;
+  amount: number;
+  currency: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface AdminPackageInput {
+  code: string;
+  name: string;
+  credits: number;
+  amount: number;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface AdminSubscriptionRow {
+  id: string;
+  userId: string;
+  email: string | null;
+  fullName: string;
+  planCode: string;
+  planName: string;
+  billingCycle: string;
+  status: string;
+  providerStatus: string | null;
+  providerSubscriptionId: string | null;
+  amount: number;
+  currency: string;
+  changeKind: string;
+  activatedAt: string | null;
+  currentPeriodEnd: string | null;
+  nextBillingAt: string | null;
+  cancelAtPeriodEnd: boolean;
+  failureReason: string | null;
+  createdAt: string;
+}
+
+export interface AdminUserBilling {
+  user: { id: string; email: string | null; fullName: string };
+  subscriptions: { id: string; plan: string; billingCycle: string; status: string; providerStatus: string | null; changeKind: string; amount: number; currency: string; activatedAtUtc: string | null; currentPeriodEndUtc: string | null; paidThroughUtc: string | null; cancelAtPeriodEnd: boolean; endedAtUtc: string | null; failureReason: string | null; createdAtUtc: string }[];
+  payments: { id: string; kind: string; description: string; planId: string; amount: number; amountRefunded: number; currency: string; status: string; credits: number; providerOrderId: string; providerPaymentId: string | null; failureReason: string | null; createdAtUtc: string; paidAtUtc: string | null }[];
+  history: { id: number; event: string; fromPlanCode: string | null; toPlanCode: string | null; status: string | null; detail: string | null; actor: string; createdAtUtc: string }[];
+  credits: { id: number; delta: number; balanceAfter: number; reason: string; reference: string | null; createdAtUtc: string }[];
+}
+
+export const fetchBillingOverview = () => adminRequest<AdminBillingOverview>('/api/admin/billing/overview');
+export const fetchBillingPlans = () =>
+  adminRequest<{ currency: string; features: FeatureLabel[]; plans: { plan: Plan; subscribers: number }[] }>('/api/admin/billing/plans');
+export const createBillingPlan = (input: AdminPlanInput) => adminRequest<Plan>('/api/admin/billing/plans', { method: 'POST', body: input });
+export const updateBillingPlan = (id: string, input: AdminPlanInput) =>
+  adminRequest<Plan>(`/api/admin/billing/plans/${encodeURIComponent(id)}`, { method: 'PUT', body: input });
+export const fetchBillingPackages = () =>
+  adminRequest<{ currency: string; packages: { key: string; package: AdminPackage }[] }>('/api/admin/billing/packages');
+export const createBillingPackage = (input: AdminPackageInput) =>
+  adminRequest<{ key: string; package: AdminPackage }>('/api/admin/billing/packages', { method: 'POST', body: input });
+export const updateBillingPackage = (key: string, input: AdminPackageInput) =>
+  adminRequest<{ key: string; package: AdminPackage }>(`/api/admin/billing/packages/${encodeURIComponent(key)}`, { method: 'PUT', body: input });
+export const fetchBillingSubscriptions = (params: { search?: string; status?: string; page?: number }) => {
+  const query = new URLSearchParams();
+  if (params.search) query.set('search', params.search);
+  if (params.status) query.set('status', params.status);
+  query.set('page', String(params.page ?? 1));
+  return adminRequest<{ page: number; pageSize: number; total: number; items: AdminSubscriptionRow[] }>(`/api/admin/billing/subscriptions?${query}`);
+};
+export const fetchUserBilling = (userId: string) => adminRequest<AdminUserBilling>(`/api/admin/billing/users/${encodeURIComponent(userId)}`);
+export const syncBillingSubscription = (id: string) =>
+  adminRequest<{ id: string; status: string; providerStatus: string | null }>(`/api/admin/billing/subscriptions/${encodeURIComponent(id)}/sync`, { method: 'POST' });

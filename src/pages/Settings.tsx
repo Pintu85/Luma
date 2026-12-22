@@ -5,6 +5,7 @@ import {
   Check,
   Clock,
   Gift,
+  KeyRound,
   Monitor,
   Moon,
   Palette,
@@ -23,6 +24,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import { Toggle } from '@/components/ui/Toggle';
 import { ShopifyIntegrationsTab } from '@/components/shopify/ShopifyIntegrationsTab';
+import { AccountProfile } from '@/components/account/AccountProfile';
+import { AccountSecurity } from '@/components/account/AccountSecurity';
 import {
   BRAND_TONES,
   OBJECTIVES,
@@ -36,10 +39,11 @@ import { cn, isValidEmail } from '@/lib/utils';
 import { DEFAULT_ACCENT, THEMES } from '@/lib/themes';
 import { useAppStore } from '@/store/useAppStore';
 
-type TabId = 'profile' | 'business' | 'brand' | 'notifications' | 'ai' | 'appearance' | 'integrations';
+type TabId = 'profile' | 'security' | 'business' | 'brand' | 'notifications' | 'ai' | 'appearance' | 'integrations';
 
 const TABS: Array<{ id: TabId; label: string; description: string; icon: ComponentType<{ className?: string }> }> = [
-  { id: 'profile', label: 'Profile', description: 'Your name and contact details', icon: UserRound },
+  { id: 'profile', label: 'Profile', description: 'Your name, picture and email', icon: UserRound },
+  { id: 'security', label: 'Security', description: 'Password, devices and account', icon: KeyRound },
   { id: 'business', label: 'Business', description: 'Timezone and week settings', icon: Store },
   { id: 'brand', label: 'Brand', description: 'Defaults for new content', icon: Palette },
   { id: 'notifications', label: 'Notifications', description: 'Choose what you hear about', icon: Bell },
@@ -196,7 +200,13 @@ export function Settings() {
 
         <div className="min-w-0 space-y-5">
           {/* Profile */}
-          {activeTab === 'profile' && (
+          {activeTab === 'profile' && apiMode && <AccountProfile />}
+
+          {activeTab === 'security' && (apiMode ? <AccountSecurity /> : (
+            <div className="card p-5 sm:p-6 text-sm text-muted">Password, devices and account deletion are available when you sign in with the Luma server. The browser-only demo has no account.</div>
+          ))}
+
+          {activeTab === 'profile' && !apiMode && (
             <form onSubmit={saveProfile} noValidate className="card p-5 sm:p-6">
               <SectionTitle icon={UserRound} title="Profile" description="This name appears in the top bar and on your workspace." />
               <div className="mt-5 grid gap-4 sm:grid-cols-2">

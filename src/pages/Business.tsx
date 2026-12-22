@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import { BRAND_TONES, BUSINESS_CATEGORIES } from '@/lib/constants';
-import { cn, errorMessage, isValidHttpUrl, normalizeInstagram, readImageAsDataUrl, safeColor } from '@/lib/utils';
+import { cn, errorMessage, isValidEmail, isValidHttpUrl, normalizeInstagram, readImageAsDataUrl, safeColor } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
 import { readApiSession } from '@/services/authService';
 import { uploadImage } from '@/services/mediaApi';
@@ -22,6 +22,8 @@ interface BusinessForm {
   brandTone: string;
   targetAudience: string;
   location: string;
+  contactEmail: string;
+  contactPhone: string;
 }
 
 type FormErrors = Partial<Record<keyof BusinessForm, string>>;
@@ -37,6 +39,8 @@ const EMPTY_FORM: BusinessForm = {
   brandTone: '',
   targetAudience: '',
   location: '',
+  contactEmail: '',
+  contactPhone: '',
 };
 
 const EXTRA_COLORS = ['#1f2937', '#c6f432', '#f59e0b', '#38bdf8', '#fb7185', '#34d399', '#a78bfa'];
@@ -53,6 +57,8 @@ function formFromBusiness(business: Business): BusinessForm {
     brandTone: business.brandTone,
     targetAudience: business.targetAudience,
     location: business.location,
+    contactEmail: business.contactEmail ?? '',
+    contactPhone: business.contactPhone ?? '',
   };
 }
 
@@ -72,6 +78,8 @@ function validateForm(form: BusinessForm): FormErrors {
   if (!instagram) errors.instagram = 'Add your Instagram username.';
   else if (!/^@[a-zA-Z0-9._]{2,30}$/.test(instagram)) errors.instagram = 'Use 2 to 30 letters, numbers, dots or underscores.';
   if (!form.location.trim()) errors.location = 'Add your city or area.';
+  if (form.contactEmail.trim() && !isValidEmail(form.contactEmail.trim())) errors.contactEmail = 'Enter a valid email or leave it empty.';
+  if (form.contactPhone.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(form.contactPhone.trim())) errors.contactPhone = 'Enter a valid phone number or leave it empty.';
   if (!form.targetAudience.trim()) errors.targetAudience = 'Describe who you want to reach.';
   if (!form.brandTone) errors.brandTone = 'Choose a brand tone.';
   if (form.brandColors.length === 0) errors.brandColors = 'Add at least one brand colour.';
@@ -201,6 +209,8 @@ export function Business() {
       brandTone: form.brandTone,
       targetAudience: form.targetAudience.trim(),
       location: form.location.trim(),
+      contactEmail: form.contactEmail.trim(),
+      contactPhone: form.contactPhone.trim(),
     };
     setSaving(true);
     try {
@@ -312,6 +322,16 @@ export function Business() {
                   <input id="biz-location" value={form.location} onChange={(event) => setField('location', event.target.value)} placeholder="e.g. Bandra West, Mumbai" className={cn('input pl-10', errors.location && 'input-error')} aria-invalid={Boolean(errors.location)} />
                 </div>
                 <FieldError message={errors.location} />
+              </div>
+              <div data-field="contactEmail">
+                <label htmlFor="biz-contact-email" className="label">Contact email <span className="font-normal text-muted">(optional)</span></label>
+                <input id="biz-contact-email" type="email" value={form.contactEmail} onChange={(event) => setField('contactEmail', event.target.value)} placeholder="hello@yourbusiness.com" className={cn('input', errors.contactEmail && 'input-error')} aria-invalid={Boolean(errors.contactEmail)} />
+                <FieldError message={errors.contactEmail} />
+              </div>
+              <div data-field="contactPhone">
+                <label htmlFor="biz-contact-phone" className="label">Contact phone <span className="font-normal text-muted">(optional)</span></label>
+                <input id="biz-contact-phone" type="tel" value={form.contactPhone} onChange={(event) => setField('contactPhone', event.target.value)} placeholder="+91 98765 43210" className={cn('input', errors.contactPhone && 'input-error')} aria-invalid={Boolean(errors.contactPhone)} />
+                <FieldError message={errors.contactPhone} />
               </div>
             </div>
           </section>

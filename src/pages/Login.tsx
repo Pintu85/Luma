@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowRight,
   CalendarDays,
-  CheckCircle2,
   Eye,
   EyeOff,
   Film,
@@ -19,6 +18,7 @@ import { Logo } from '@/components/ui/Logo';
 import { DEMO_CREDENTIALS } from '@/lib/constants';
 import { isValidEmail } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
+import { ResendForm } from '@/pages/VerifyEmail';
 
 const FEATURES = [
   { icon: Sparkles, title: 'Captions & hashtags', text: 'On-brand copy in seconds, not hours.' },
@@ -40,6 +40,7 @@ export function Login() {
   const [demoLoading, setDemoLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState('');
+  const [unverified, setUnverified] = useState(false);
 
   const from = (location.state as { from?: string } | null)?.from || '/dashboard';
 
@@ -69,6 +70,7 @@ export function Login() {
     const result = await login(email, password, remember);
     if (!result.ok) {
       setFormError(result.error ?? 'Could not sign you in. Try the demo details below.');
+      setUnverified(result.code === 'email_unverified');
       setLoading(false);
     }
   };
@@ -214,6 +216,7 @@ export function Login() {
                   <span>{formError}</span>
                 </div>
               )}
+              {unverified && <ResendForm initialEmail={email} />}
 
               <div>
                 <label htmlFor="login-email" className="label">
@@ -294,10 +297,9 @@ export function Login() {
                   />
                   Keep me signed in
                 </label>
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Demo ready
-                </span>
+                <Link to="/forgot-password" className="text-[13px] font-semibold text-brand-600 hover:underline dark:text-brand-300">
+                  Forgot password?
+                </Link>
               </div>
 
               <Button type="submit" size="lg" className="w-full" loading={loading} disabled={demoLoading}>

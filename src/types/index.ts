@@ -26,6 +26,9 @@ export interface Business {
   brandTone: string;
   targetAudience: string;
   location: string;
+  /** Public contact details (optional). */
+  contactEmail?: string;
+  contactPhone?: string;
 }
 
 export interface Product {

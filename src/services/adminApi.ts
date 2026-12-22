@@ -1,4 +1,5 @@
-import { apiRequest } from '@/services/apiClient';
+import { ApiError, apiRequest, registerTokenRefresher } from '@/services/apiClient';
+import { sessionIdOf } from '@/services/authService';
 import type { ApiSession } from '@/services/authService';
 import type { FeatureLabel, Plan } from '@/services/subscriptionApi';
 
@@ -17,6 +18,41 @@ export function readAdminSession(): ApiSession | null {
 export function clearAdminSession(): void {
   sessionStorage.removeItem(ADMIN_SESSION_KEY);
 }
+
+/** Signs the admin out on the server too (best effort), then forgets the session. */
+export async function adminLogout(): Promise<void> {
+  const session = readAdminSession();
+  clearAdminSession();
+  if (!session) return;
+  try {
+    await apiRequest('/api/auth/logout', { method: 'POST', token: session.token, body: { refreshToken: session.refreshToken ?? null } });
+  } catch {
+    // The session expires on its own.
+  }
+}
+
+let adminInflight: Promise<string | null> | null = null;
+
+async function rotateAdmin(session: ApiSession): Promise<string | null> {
+  try {
+    const res = await apiRequest<ApiSession>('/api/auth/refresh', { method: 'POST', body: { refreshToken: session.refreshToken } });
+    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ token: res.token, refreshToken: res.refreshToken, user: session.user }));
+    return res.token;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) clearAdminSession();
+    return null;
+  }
+}
+
+registerTokenRefresher(async (stale) => {
+  const session = readAdminSession();
+  if (!session?.refreshToken) return null;
+  const sid = sessionIdOf(stale);
+  if (session.token !== stale && (!sid || sid !== sessionIdOf(session.token))) return null;
+  if (session.token !== stale) return session.token;
+  if (!adminInflight) adminInflight = rotateAdmin(session).finally(() => { adminInflight = null; });
+  return adminInflight;
+});
 
 export async function adminLogin(email: string, password: string): Promise<ApiSession> {
   const session = await apiRequest<ApiSession>('/api/admin/auth/login', { method: 'POST', body: { email, password } });
@@ -41,7 +77,7 @@ async function adminRequest<T>(path: string, options: { method?: string; body?: 
 export interface AdminOverview { users: number; businesses: number; products: number; content: number; aiRequests: number; aiFailures: number }
 export interface AdminUser {
   id: string; email: string; fullName: string; phone?: string | null; credits: number; businesses: number;
-  isAdmin: boolean; disabled: boolean; createdAtUtc: string; termsAcceptedAtUtc?: string | null;
+  isAdmin: boolean; disabled: boolean; emailVerified?: boolean; createdAtUtc: string; termsAcceptedAtUtc?: string | null;
 }
 
 export interface SaveAdminUser {
@@ -192,3 +228,56 @@ export const fetchBillingSubscriptions = (params: { search?: string; status?: st
 export const fetchUserBilling = (userId: string) => adminRequest<AdminUserBilling>(`/api/admin/billing/users/${encodeURIComponent(userId)}`);
 export const syncBillingSubscription = (id: string) =>
   adminRequest<{ id: string; status: string; providerStatus: string | null }>(`/api/admin/billing/subscriptions/${encodeURIComponent(id)}/sync`, { method: 'POST' });
+
+// ------------------------------------------------------------------ accounts
+
+export type AccountStatus = 'active' | 'unverified' | 'disabled' | 'deleted';
+
+export interface AdminAccountRow {
+  id: string;
+  fullName: string;
+  email: string | null;
+  status: AccountStatus;
+  emailVerified: boolean;
+  isAdmin: boolean;
+  createdAtUtc: string;
+  lastLoginAtUtc: string | null;
+  businesses: number;
+  credits: number;
+  plan: string;
+  planStatus: string;
+}
+
+export interface AdminAccountDetail {
+  id: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  avatarUrl: string | null;
+  status: AccountStatus;
+  emailVerified: boolean;
+  isAdmin: boolean;
+  createdAtUtc: string;
+  lastLoginAtUtc: string | null;
+  disabledAtUtc: string | null;
+  deletedAtUtc: string | null;
+  termsAcceptedAtUtc: string | null;
+  credits: number;
+  activeSessions: number;
+  subscription: { plan: string; status: string; billingCycle: string | null; accessEndsAtUtc: string | null; cancelAtPeriodEnd: boolean };
+  businesses: { id: string; name: string; category: string; website: string; contactEmail: string; contactPhone: string; location: string; createdAtUtc: string }[];
+  activity: { id: number; event: string; detail: string | null; actor: string; ipAddress: string | null; createdAtUtc: string }[];
+}
+
+export const fetchAdminAccounts = (params: { search?: string; status?: string; page?: number }) => {
+  const query = new URLSearchParams();
+  if (params.search) query.set('search', params.search);
+  if (params.status) query.set('status', params.status);
+  query.set('page', String(params.page ?? 1));
+  return adminRequest<{ page: number; pageSize: number; total: number; items: AdminAccountRow[] }>(`/api/admin/accounts?${query}`);
+};
+export const fetchAdminAccount = (id: string) => adminRequest<AdminAccountDetail>(`/api/admin/accounts/${encodeURIComponent(id)}`);
+export const disableAdminAccount = (id: string) => adminRequest<{ status: string }>(`/api/admin/accounts/${encodeURIComponent(id)}/disable`, { method: 'POST' });
+export const enableAdminAccount = (id: string) => adminRequest<{ status: string }>(`/api/admin/accounts/${encodeURIComponent(id)}/enable`, { method: 'POST' });
+export const verifyAdminAccountEmail = (id: string) => adminRequest<{ emailVerified: boolean }>(`/api/admin/accounts/${encodeURIComponent(id)}/verify-email`, { method: 'POST' });
+export const revokeAdminAccountSessions = (id: string) => adminRequest<{ signedOut: number }>(`/api/admin/accounts/${encodeURIComponent(id)}/revoke-sessions`, { method: 'POST' });

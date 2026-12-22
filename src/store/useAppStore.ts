@@ -45,6 +45,10 @@ const initialNotifications: AppNotification[] =
 export interface LoginResult {
   ok: boolean;
   error?: string;
+  /** Server reason, e.g. 'email_unverified', 'account_disabled', 'locked'. */
+  code?: string;
+  /** Sign-up succeeded but the email must be verified before signing in. */
+  pending?: authService.RegisterPending;
 }
 
 /** 'api' = signed in with the real backend. 'demo' = local browser demo, no server. */
@@ -243,7 +247,7 @@ export const useAppStore = create<AppStore>((set, get) => {
       return { ok: false, error: 'Enter your email and password to continue.' };
     }
     try {
-      const session = await authService.loginWithApi(cleanEmail, password);
+      const session = await authService.loginWithApi(cleanEmail, password, remember);
       await applyApiSession(session, remember);
       return { ok: true };
     } catch (error) {
@@ -256,14 +260,16 @@ export const useAppStore = create<AppStore>((set, get) => {
         }
         return { ok: false, error: 'The Luma server is not reachable. Start the API and try again.' };
       }
-      return { ok: false, error: errorMessage(error) || 'That email or password is not correct.' };
+      const code = error instanceof ApiError && typeof error.data?.code === 'string' ? error.data.code : undefined;
+      return { ok: false, code, error: errorMessage(error) || 'That email or password is not correct.' };
     }
   },
 
   register: async (input) => {
     try {
-      const session = await authService.registerWithApi({ ...input, email: input.email.trim().toLowerCase() });
-      await applyApiSession(session, true);
+      const result = await authService.registerWithApi({ ...input, email: input.email.trim().toLowerCase() });
+      if ('verificationRequired' in result) return { ok: true, pending: result };
+      await applyApiSession(result, true);
       return { ok: true };
     } catch (error) {
       if (error instanceof ApiError && error.isNetworkError) {
@@ -295,6 +301,7 @@ export const useAppStore = create<AppStore>((set, get) => {
   },
 
   logout: () => {
+    void authService.logoutWithApi(authService.readApiSession());
     authService.clearApiSession();
     storage.clearStoredSession();
     set({ authed: false, authMode: 'demo', dataMode: 'demo', aiStatus: null });
@@ -621,4 +628,10 @@ export const useAppStore = create<AppStore>((set, get) => {
     window.location.replace('/dashboard');
   },
   };
+});
+
+// The server ended the session (signed out on another device, password changed, account disabled).
+authService.onSessionEnded(() => {
+  storage.clearStoredSession();
+  useAppStore.setState({ authed: false, authMode: 'demo', aiStatus: null });
 });

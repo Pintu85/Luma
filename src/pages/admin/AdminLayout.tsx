@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { CreditCard, LayoutDashboard, LogOut, Plug, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import { clearAdminSession, fetchAdminIntegrations, readAdminSession, fetchAdminOverview, fetchAdminUsage, fetchAdminUsers } from '@/services/adminApi';
+import { adminLogout, fetchAdminIntegrations, readAdminSession, fetchAdminOverview, fetchAdminUsage, fetchAdminUsers } from '@/services/adminApi';
 import type { AdminIntegration, AdminOverview, AdminUsage, AdminUser } from '@/services/adminApi';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +28,7 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const session = readAdminSession();
   const apiMode = Boolean(session);
-  const logout = () => { clearAdminSession(); navigate('/admin/login', { replace: true }); };
+  const logout = () => { void adminLogout(); navigate('/admin/login', { replace: true }); };
   const [data, setData] = useState<Omit<AdminData, 'reload' | 'loading' | 'error'>>({ overview: null, users: [], usage: [], integrations: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

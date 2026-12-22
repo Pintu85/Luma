@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/services/apiClient';
-import { readApiSession } from '@/services/authService';
+import { readApiSession, refreshApiSession } from '@/services/authService';
 import { readImageAsDataUrl } from '@/lib/utils';
 
 async function photoBlob(rawUrl: string): Promise<Blob> {
@@ -19,13 +19,19 @@ async function photoBlob(rawUrl: string): Promise<Blob> {
   // Otherwise the Luma server fetches it (public HTTPS images only) and hands the bytes back.
   const session = readApiSession();
   if (!session) throw new Error('Sign in to use your product photo in the design.');
+  const send = (token: string) => fetch(`${API_BASE_URL}/api/media/product-photo`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/media/product-photo`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-    });
+    response = await send(session.token);
+    if (response.status === 401) {
+      // Access tokens are short-lived: renew once and retry.
+      const renewed = await refreshApiSession(session.token);
+      if (renewed) response = await send(renewed);
+    }
   } catch {
     throw new Error('The Luma server is not reachable. Check that the API is running.');
   }

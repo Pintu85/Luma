@@ -34,6 +34,8 @@ export async function updateBusinessOnApi(token: string, business: Business): Pr
       brandTone: business.brandTone,
       targetAudience: business.targetAudience,
       location: business.location,
+      contactEmail: business.contactEmail ?? '',
+      contactPhone: business.contactPhone ?? '',
     },
   });
 }

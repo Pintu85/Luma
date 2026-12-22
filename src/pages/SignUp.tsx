@@ -1,20 +1,16 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail, Phone, Sparkles, User } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail, MailCheck, Phone, Sparkles, User } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
 import { isValidEmail } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
+import { passwordChecks } from '@/components/ui/PasswordRules';
+import { AuthCard, AuthNotice } from '@/components/layout/AuthCard';
+import { ResendForm } from '@/pages/VerifyEmail';
+import type { RegisterPending } from '@/services/authService';
 
-type Errors = Partial<Record<'fullName' | 'email' | 'password' | 'phone' | 'terms', string>>;
-
-function passwordChecks(password: string) {
-  return [
-    { label: '8+ characters', ok: password.length >= 8 },
-    { label: 'A lowercase letter', ok: /[a-z]/.test(password) },
-    { label: 'A number', ok: /\d/.test(password) },
-  ];
-}
+type Errors = Partial<Record<'fullName' | 'email' | 'password' | 'confirm' | 'phone' | 'terms', string>>;
 
 export function SignUp() {
   const authed = useAppStore((state) => state.authed);
@@ -24,6 +20,8 @@ export function SignUp() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [pending, setPending] = useState<RegisterPending | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [terms, setTerms] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -33,6 +31,20 @@ export function SignUp() {
 
   if (authed) return <Navigate to="/dashboard" replace />;
 
+  if (pending) {
+    return (
+      <AuthCard title="Check your email" description={<>We sent a verification link to <span className="font-semibold text-ink">{pending.email}</span>. Open it to finish creating your account, then sign in.</>}>
+        <div className="space-y-5">
+          <AuthNotice tone={pending.emailSent ? 'success' : 'error'}>
+            <span className="inline-flex items-center gap-1.5"><MailCheck className="h-4 w-4" aria-hidden="true" />{pending.message}</span>
+          </AuthNotice>
+          <ResendForm initialEmail={pending.email} />
+          <p className="text-center text-sm text-muted">Already verified? <Link to="/login" className="font-bold text-brand-600 hover:underline dark:text-brand-300">Sign in</Link></p>
+        </div>
+      </AuthCard>
+    );
+  }
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const next: Errors = {};
@@ -40,15 +52,19 @@ export function SignUp() {
     if (!isValidEmail(email)) next.email = 'Enter a valid email address.';
     if (phone.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(phone.trim())) next.phone = 'Enter a valid phone number or leave it empty.';
     if (checks.some((check) => !check.ok)) next.password = 'Choose a password that meets all the rules below.';
+    if (confirm !== password) next.confirm = "The two passwords don't match.";
     if (!terms) next.terms = 'Please accept the Terms and Privacy Policy.';
     setErrors(next);
     setFormError('');
     if (Object.keys(next).length > 0) return;
 
     setLoading(true);
-    const result = await register({ fullName: fullName.trim(), email, password, phone: phone.trim() || undefined, acceptTerms: terms });
+    const result = await register({ fullName: fullName.trim(), email, password, confirmPassword: confirm, phone: phone.trim() || undefined, acceptTerms: terms });
     if (!result.ok) {
       setFormError(result.error ?? 'Could not create your account.');
+      setLoading(false);
+    } else if (result.pending) {
+      setPending(result.pending);
       setLoading(false);
     }
   };
@@ -125,6 +141,17 @@ export function SignUp() {
                 ))}
               </ul>
               {fieldError('password')}
+            </div>
+
+            <div>
+              <label htmlFor="su-confirm" className="label">Confirm password</label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+                <input id="su-confirm" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirm}
+                  onChange={(e) => { setConfirm(e.target.value); clear('confirm'); }} placeholder="Type it again"
+                  className={`input h-11 pl-10 ${errors.confirm ? 'input-error' : ''}`} />
+              </div>
+              {fieldError('confirm')}
             </div>
 
             <div>

@@ -9,7 +9,7 @@ export interface ReelExportSceneInput {
   imageUrl?: string | null;
   preRendered?: boolean;
   overlayUrl?: string | null;
-  /** A clip uploaded with uploadVideo (only the user's own uploads are accepted). Its audio is not used. */
+  /** A clip uploaded with uploadVideo, or "asset:{id}" for a Media Library video (own files only). Its audio is not used. */
   videoUrl?: string | null;
 }
 
@@ -17,18 +17,28 @@ export interface ReelExportResult {
   url: string;
   fileName: string;
   sizeBytes: number;
+  /** Set when the MP4 was also saved to the Media Library. */
+  assetId?: string | null;
+  /** Why it was not saved to the library (the export itself still worked). */
+  libraryMessage?: string | null;
+}
+
+export interface ReelExportOptions {
+  saveToLibrary?: boolean;
+  businessId?: string | null;
 }
 
 export async function exportReelMp4(
   scenes: ReelExportSceneInput[],
   title: string,
   duration: number,
+  options: ReelExportOptions = {},
 ): Promise<ReelExportResult> {
   const session = readApiSession();
   if (!session) throw new Error('Your session has ended. Sign in again.');
   return apiRequest<ReelExportResult>('/api/reels/export', {
     method: 'POST',
     token: session.token,
-    body: { title, duration, scenes },
+    body: { title, duration, scenes, saveToLibrary: options.saveToLibrary ?? false, businessId: options.businessId ?? null },
   });
 }

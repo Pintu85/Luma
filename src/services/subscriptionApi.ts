@@ -16,6 +16,8 @@ export interface Plan {
   monthlyCredits: number;
   maxBusinesses: number;
   maxSocialAccounts: number;
+  /** Media Library storage in MB; 0 means no limit. */
+  storageLimitMb?: number;
   features: string[];
   highlights: string[];
 }

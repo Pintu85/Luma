@@ -152,6 +152,8 @@ export interface AdminPlanInput {
   monthlyCredits: number;
   maxBusinesses: number;
   maxSocialAccounts: number;
+  /** Media Library storage in MB; 0 means no limit. */
+  storageLimitMb: number;
   features: string[];
   highlights: string[];
 }
@@ -281,3 +283,58 @@ export const disableAdminAccount = (id: string) => adminRequest<{ status: string
 export const enableAdminAccount = (id: string) => adminRequest<{ status: string }>(`/api/admin/accounts/${encodeURIComponent(id)}/enable`, { method: 'POST' });
 export const verifyAdminAccountEmail = (id: string) => adminRequest<{ emailVerified: boolean }>(`/api/admin/accounts/${encodeURIComponent(id)}/verify-email`, { method: 'POST' });
 export const revokeAdminAccountSessions = (id: string) => adminRequest<{ signedOut: number }>(`/api/admin/accounts/${encodeURIComponent(id)}/revoke-sessions`, { method: 'POST' });
+
+// ------------------------------------------------------------------ media storage
+
+export interface AdminMediaOverview {
+  totalBytes: number;
+  totalFiles: number;
+  imageBytes: number;
+  videoBytes: number;
+  usersWithMedia: number;
+  largeFiles: number;
+  bySource: { source: string; bytes: number; files: number }[];
+  storage: { mode: 'r2' | 'local' | 'none'; available: boolean; privateBucketProblem: string | null; publicBucketProblem: string | null };
+  limits: { maxImageMb: number; maxVideoMb: number; largeFileMb: number; signedUrlMinutes: number };
+  plans: { code: string; name: string; isActive: boolean; storageLimitMb: number }[];
+}
+
+export interface AdminMediaUserRow {
+  userId: string;
+  fullName: string;
+  email: string | null;
+  usedBytes: number;
+  files: number;
+  videos: number;
+  lastUploadAtUtc: string;
+}
+
+export interface AdminMediaFile {
+  id: string;
+  fileName: string;
+  kind: string;
+  source: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAtUtc: string;
+}
+
+export interface AdminLargeFile extends AdminMediaFile {
+  userId: string;
+  email: string | null;
+  fullName: string;
+}
+
+export const fetchAdminMediaOverview = () => adminRequest<AdminMediaOverview>('/api/admin/media/overview');
+
+export function fetchAdminMediaUsers(search: string, page: number) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (search) params.set('search', search);
+  return adminRequest<{ page: number; pageSize: number; total: number; items: AdminMediaUserRow[] }>(`/api/admin/media/users?${params.toString()}`);
+}
+
+export const fetchAdminMediaUserFiles = (userId: string) =>
+  adminRequest<{ user: { id: string; fullName: string; email: string | null }; total: number; items: AdminMediaFile[] }>(`/api/admin/media/users/${encodeURIComponent(userId)}`);
+
+export const fetchAdminLargeMedia = (minMb?: number) =>
+  adminRequest<AdminLargeFile[]>(`/api/admin/media/large${minMb ? `?minMb=${minMb}` : ''}`);

@@ -1,0 +1,212 @@
+# Luma setup guide: what you need to set up
+
+This guide lists everything you have to set up yourself, module by module. Code alone does not give you these things: accounts, keys, buckets, webhooks and server tools.
+
+The same file sits in both repos:
+- frontend: `luma-social-studio/SETUP.md`
+- backend: `Luma-API/SETUP.md`
+
+Edit both copies when anything changes.
+
+Status words used below:
+- **Required**: the app will not start, or a core flow breaks, without it.
+- **Optional**: the feature stays off, and the app says so, until you add it.
+- **Verified live**: tested against the real external service.
+- **Not verified live**: only tested with mocks or in local mode. Test it yourself before you rely on it.
+
+---
+
+## 1. Where settings go
+
+| Where | What |
+|---|---|
+| `Luma-API/Luma.Api/.env` (or its parent folder) | Backend keys. Copy `.env.example` and fill in what you have. **Never commit `.env`.** |
+| `Luma-API/Luma.Api/appsettings.json` | Non-secret settings: `Auth`, `RateLimits`, `MediaLibrary`, `Cors:AllowedOrigins`. Override any of them with env vars, for example `Auth__AccessTokenMinutes=15`. |
+| **Admin > Integrations** (in the app) | Most provider keys can be saved here instead of `.env`: Gemini, Groq, Pexels, Pixabay, Meta, Shopify app, Email, Payment and R2. Saved values override `.env`. They are stored encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY`. |
+| **Admin > Billing** (in the app) | Plans, prices, credits, storage limits and credit packs. |
+| `luma-social-studio/.env` | Frontend: `VITE_API_URL`, and optionally `VITE_DEMO_EMAIL`/`VITE_DEMO_PASSWORD` for the demo button. |
+
+---
+
+## 2. Machine prerequisites
+
+| Tool | Needed for | Notes |
+|---|---|---|
+| .NET 10 SDK | Backend | `dotnet --version` |
+| SQL Server or LocalDB | Database | Development uses `(localdb)\LumaLocal`. Set `ConnectionStrings:DefaultConnection` for production. |
+| Node.js 20+ and npm | Frontend | `npm install`, then `npm run dev` or `npm run build` |
+| `dotnet-ef` tool | Running migrations | `dotnet tool install --global dotnet-ef` |
+| **FFmpeg** on PATH | Reel export (MP4) | Without it, Reel export fails with a clear error. On Windows: `winget install Gyan.FFmpeg`. On Linux: `apt install ffmpeg`. |
+| **Fonts** | Reel export captions | **The code currently looks only in Windows font paths** (`C:/Windows/Fonts/segoeui*.ttf`, `arial*`, `calibri*`). On a Linux server, Reel export needs a code change to add a font path such as DejaVu or Noto. This is a known gap. |
+| **Python 3 + rembg** | Background removal in Creative Studio | `pip install "rembg[cpu]"`. Set `PYTHON_PATH` if `python` is not on PATH. The script is `Luma.Api/Scripts/remove_bg.py`. The first run downloads a model, about 170 MB. |
+
+---
+
+## 3. Module by module
+
+### 3.1 Core API and authentication (**Required**)
+
+| Setting | What to do |
+|---|---|
+| `JWT_KEY` | Required. Use 32+ random bytes: `openssl rand -base64 48`. The API refuses to start without it. |
+| `SOCIAL_TOKEN_ENCRYPTION_KEY` | Required outside Development: `openssl rand -base64 32`. It encrypts stored social tokens and admin-saved keys. **Do not change it later**, or saved tokens and keys can no longer be read. |
+| `LUMA_ADMIN_EMAIL` / `LUMA_ADMIN_PASSWORD` | The admin account created at startup. The password needs 12+ characters outside Development. |
+| `LUMA_DEMO_EMAIL` / `LUMA_DEMO_PASSWORD` | The demo account. Created only in Development or Testing. |
+| `Cors:AllowedOrigins` (appsettings) | Add your real frontend URL, for example `https://app.example.com`. |
+| `VITE_API_URL` (frontend `.env`) | The backend URL, for example `https://api.example.com`. |
+
+Notes:
+- After this release reaches production, every user has to **sign in again once**, because sessions now use refresh tokens.
+- Rate limits are per IP address. If the API runs behind a proxy or load balancer, it currently sees the proxy's IP. **Forwarded-headers handling is not configured yet.** Add it before you rely on the limits in production.
+
+### 3.2 Database and migrations (**Required**)
+
+- Development and Testing migrate automatically at startup.
+- **Production never migrates automatically.** Apply migrations by hand after you take a backup:
+  ```
+  cd Luma-API/Luma.Api
+  dotnet ef database update --connection "<production connection string>"
+  ```
+  Or generate a script, review it, then run it:
+  ```
+  dotnet ef migrations script <last-applied> --idempotent -o migrate.sql
+  ```
+- The newest migrations are:
+  - `AddPaymentOrders`, `AddSubscriptions`: billing.
+  - `AddAccountManagement`: email verification, refresh tokens, lockout, account deletion.
+  - `AddMediaLibrary`: media assets and usage. It also sets plan storage limits: free plans 500 MB, paid plans 10 GB, but only where the limit is still unset.
+- All of these are additive. None of them drop data.
+
+### 3.3 AI content (Gemini / Groq) (**Optional**, but the main feature)
+
+- `GEMINI_API_KEY`: free key from Google AI Studio (aistudio.google.com).
+- `GROQ_API_KEY`: free key from console.groq.com. Used as the fallback.
+- Neither is a paid API. With no key, AI generation reports that it is not configured.
+- `OPENROUTER_API_KEY` is reserved and unused.
+
+### 3.4 Stock images (**Optional**)
+
+- `PEXELS_API_KEY` from pexels.com/api, and `PIXABAY_API_KEY` from pixabay.com/api/docs. Both are free.
+
+### 3.5 Instagram and Facebook publishing (Meta) (**Optional**)
+
+- Follow **[docs/META_FACEBOOK_SETUP.md](docs/META_FACEBOOK_SETUP.md)** for the app, permissions and review steps.
+- Env vars:
+  - `META_APP_ID`, `META_APP_SECRET`
+  - `META_REDIRECT_URI` (Instagram callback)
+  - `FACEBOOK_REDIRECT_URI` (Pages callback)
+  - `META_GRAPH_API_VERSION` (default `v26.0`)
+- Add both callback URLs to the Meta app's valid OAuth redirect URIs.
+- Publishing **also needs R2 with a public bucket** (section 3.9), because Meta downloads the media from a public HTTPS URL.
+
+### 3.6 Shopify (**Optional**)
+
+- Follow **[docs/SHOPIFY_SETUP.md](docs/SHOPIFY_SETUP.md)**.
+- Env vars: `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET`, `SHOPIFY_REDIRECT_URI`, `SHOPIFY_API_VERSION`, `SHOPIFY_FRONTEND_URL`, `SHOPIFY_WEBHOOK_CALLBACK_URI`.
+
+### 3.7 Email (Resend) (**Required for sign-up in production**)
+
+Email powers sign-up verification, password reset and email-change links. With the default `Auth:RequireVerifiedEmail=true`, **new users cannot sign in until they verify**. Without email set up, an admin must mark each user as verified in Admin > Users.
+
+To set it up:
+1. Create a Resend account and **verify your sending domain**: add its DNS records.
+2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL`, for example `Luma <hello@yourdomain.com>`.
+3. Set `APP_FRONTEND_URL` to the public web app URL. Email links are built from it.
+
+**Not verified live:** the tests use a fake email sender.
+
+### 3.8 Payments: subscriptions and credits (Razorpay) (**Optional**)
+
+1. Create a Razorpay account. Use **test keys** (`rzp_test_…`) first.
+2. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+3. Go to Razorpay Dashboard > Webhooks and add the URL `https://<api>/api/payment/webhook`:
+   - Set a secret and copy it into `RAZORPAY_WEBHOOK_SECRET`.
+   - Subscribe to `subscription.*`, `payment.captured`, `payment.failed`, `order.paid` and `refund.processed`.
+   - The webhook needs a public HTTPS API URL. On a local machine, use a tunnel.
+4. In **Admin > Billing**, check the plans, prices, credits, storage limits and credit packs, then enable the ones to sell.
+
+Notes:
+- Without keys, checkout says payments are not configured. It never fakes a successful payment.
+- **Not verified live:** signatures and webhooks were tested with test signatures only. Run a full test-mode purchase and a webhook delivery before going live.
+
+### 3.9 Storage: Cloudflare R2 (**Required in production** for publishing and the Media Library)
+
+You need **two buckets** in one R2 account:
+
+| Bucket | Env var | Public access | Used for |
+|---|---|---|---|
+| Public bucket | `R2_BUCKET_NAME` + `R2_PUBLIC_BASE_URL` | **On** (r2.dev or a custom domain, HTTPS) | Media that Meta must download when publishing: post images, exported Reels |
+| Private bucket | `R2_PRIVATE_BUCKET_NAME` | **Off** (never enable it) | The Media Library. Files open only through signed links that expire after 15 minutes (`MediaLibrary:SignedUrlMinutes`). |
+
+Steps:
+1. Cloudflare dashboard > R2: create both buckets.
+2. Public bucket only: enable the public r2.dev URL or connect a custom domain. Put that HTTPS URL in `R2_PUBLIC_BASE_URL`.
+3. Create an R2 API token with **Object Read & Write on both buckets**. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`.
+4. Set `R2_PRIVATE_BUCKET_NAME`. Do not reuse the public bucket's name.
+5. You can also enter all of these in Admin > Integrations > Cloudflare R2. The status there shows whether the Media Library is on.
+
+Notes:
+- Without a private bucket, the Media Library is **off outside Development**. In Development, files go to `Luma.Api/App_Data/media-library` (gitignored). That folder is for local testing only.
+- **Not verified live:** the R2 code was tested with a mocked R2. Before production, upload, preview, download and delete one file against your real buckets.
+
+### 3.10 Media Library (**needs the R2 private bucket**)
+
+- Limits are in `appsettings.json` under `MediaLibrary`:
+
+  | Setting | Default |
+  |---|---|
+  | `MaxImageMb` | 15 |
+  | `MaxVideoMb` | 100 |
+  | `SignedUrlMinutes` | 15 |
+  | `LargeFileMb` (admin "large files" threshold) | 50 |
+
+- Per-plan storage limits are set in **Admin > Billing > plan > Storage limit**. 0 means no limit.
+- Accepted files are JPG, PNG and WebP images, and MP4, MOV and WebM videos. The type is checked from the file's bytes.
+- Known limits right now:
+  - Older uploads made before this feature are not moved into the library.
+  - Videos have no thumbnails.
+  - There are no folders or collections.
+  - Usage tracking covers Creative Studio designs and Reel exports only.
+
+### 3.11 Creative Studio and Reel Studio
+
+- Creative Studio background removal needs Python and rembg (section 2).
+- Reel export needs FFmpeg and, on Linux, the font fix (section 2).
+- "Save to library" in both studios needs the Media Library (section 3.10).
+
+### 3.12 Background jobs (scheduling, Shopify sync, billing)
+
+- Three jobs run inside the API process, with no separate worker:
+  - publishing scheduled Facebook Page posts;
+  - Shopify sync;
+  - billing maintenance, such as subscription expiry.
+- **Keep the API running.** On a host that sleeps idle apps, these jobs stop too.
+- If you run more than one API instance, check for double publishing before you scale out.
+
+---
+
+## 4. Production checklist
+
+- [ ] `JWT_KEY` and `SOCIAL_TOKEN_ENCRYPTION_KEY` are set and backed up somewhere safe.
+- [ ] `ASPNETCORE_ENVIRONMENT=Production` is set, and a production connection string is in place.
+- [ ] Migrations were applied by hand after a database backup.
+- [ ] CORS origins, `VITE_API_URL` and `APP_FRONTEND_URL` point at the real domains.
+- [ ] The Resend domain is verified and a test email arrives.
+- [ ] Both R2 buckets exist, the private bucket has public access **off**, and a test upload, preview, download and delete works.
+- [ ] Razorpay: a test-mode purchase works, webhooks arrive, and plans are enabled in Admin > Billing.
+- [ ] FFmpeg is installed, and Reel fonts are fixed if the server runs Linux.
+- [ ] Python and rembg are installed if you want background removal.
+- [ ] Forwarded headers are configured if the API runs behind a proxy, so rate limits see real client IPs.
+- [ ] Users have been told they need to sign in again once.
+
+## 5. What has and has not been verified
+
+| Area | Automated tests | Live external test |
+|---|---|---|
+| Auth, sessions, account management | Yes | Not applicable (no external service) |
+| Email sending | Fake sender | **No** |
+| Razorpay payments and webhooks | Test signatures | **No** |
+| R2 public and private buckets | Mocked R2 | **No** |
+| Media Library in local mode | Yes, plus a browser check | Not applicable |
+| Reel export with FFmpeg | Yes (on Windows) | Not applicable |
+| Meta and Shopify | Partial | Follow their setup docs and test with your own app |

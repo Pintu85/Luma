@@ -1,11 +1,18 @@
 import { apiRequest } from '@/services/apiClient';
 import { readApiSession } from '@/services/authService';
 
+export type MetaTokenStatus = 'connected' | 'token_expired' | 'token_invalid';
+
 export interface MetaStatus {
   configured: boolean;
   connected: boolean;
   platform: string | null;
   hasInstagram: boolean;
+  /** Anything but "connected" means the user must reconnect Instagram before publishing. */
+  tokenStatus?: MetaTokenStatus | null;
+  expiresAtUtc?: string | null;
+  /** Always false: Luma publishes to Instagram only when the user presses Publish. */
+  supportsScheduledPublishing?: boolean;
 }
 
 export interface MetaInstagramProfile {
@@ -63,6 +70,16 @@ export async function getMetaStatus(businessId: string): Promise<MetaStatus> {
   const session = readApiSession();
   if (!session) throw new Error('Your session has ended. Sign in again.');
   return apiRequest<MetaStatus>(`/api/meta/status?businessId=${encodeURIComponent(businessId)}`, { token: session.token });
+}
+
+/**
+ * Removes this business's Instagram connection and deletes its stored token in Luma.
+ * It does not revoke the app inside Meta; the user can do that in their Facebook/Instagram settings.
+ */
+export async function disconnectInstagram(businessId: string): Promise<void> {
+  const session = readApiSession();
+  if (!session) throw new Error('Your session has ended. Sign in again.');
+  await apiRequest(`/api/meta/connection?businessId=${encodeURIComponent(businessId)}`, { method: 'DELETE', token: session.token });
 }
 
 export async function getMetaProfile(businessId: string): Promise<MetaProfileResponse> {

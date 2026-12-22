@@ -73,7 +73,7 @@ const THEME_OPTIONS: Array<{ id: ThemeMode; label: string; hint: string; icon: C
 
 const NOTIFICATION_ROWS: Array<{ key: keyof AppSettings['notifications']; label: string; hint: string }> = [
   { key: 'weeklyDigest', label: 'Weekly digest', hint: 'A short Monday summary of your content plan.' },
-  { key: 'publishingConfirmations', label: 'Publishing confirmations', hint: 'Know when a scheduled item goes live.' },
+  { key: 'publishingConfirmations', label: 'Publishing confirmations', hint: 'Know when a scheduled item is due.' },
   { key: 'aiCreditAlerts', label: 'AI credit alerts', hint: 'A heads-up when demo credits run low.' },
   { key: 'productUpdates', label: 'Product updates', hint: 'Occasional notes about new Luma features.' },
 ];
@@ -242,7 +242,7 @@ export function Settings() {
                     placeholder="you@business.com"
                   />
                   {profileErrors.email && <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{profileErrors.email}</p>}
-                  <p className="help">Demo sign-in always uses demo@luma.app. This email is only stored in your browser.</p>
+                  <p className="help">In the browser-only demo this email is only stored in your browser.</p>
                 </div>
               </div>
               <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">

@@ -15,10 +15,16 @@ import type {
 export const APP_NAME = 'Luma';
 export const APP_TAGLINE = 'AI Social Media Studio';
 
-export const DEMO_CREDENTIALS = {
-  email: 'demo@luma.app',
-  password: 'demo1234',
-};
+/**
+ * Optional shared demo account on the API, shown on the sign-in page. Set VITE_DEMO_EMAIL and
+ * VITE_DEMO_PASSWORD only for a demo deployment: Vite puts them in the public JavaScript bundle,
+ * so this must be a low-privilege account (never an admin) on a server you are happy to share.
+ * When they are unset, no credentials are shown and "Explore the demo" opens the browser-only demo.
+ */
+const demoEmail = (import.meta.env.VITE_DEMO_EMAIL as string | undefined)?.trim() ?? '';
+const demoPassword = (import.meta.env.VITE_DEMO_PASSWORD as string | undefined) ?? '';
+export const DEMO_CREDENTIALS: { email: string; password: string } | null =
+  demoEmail && demoPassword ? { email: demoEmail.toLowerCase(), password: demoPassword } : null;
 
 export const CATEGORIES = [
   'Product Launch',

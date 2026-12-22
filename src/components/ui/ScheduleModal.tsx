@@ -25,7 +25,7 @@ export function ScheduleModal({
   onClose,
   onConfirm,
   title = 'Schedule content',
-  description = 'Pick a date and time. This demo saves the schedule locally and does not publish to Instagram.',
+  description = 'Pick a date and time for your content calendar.',
   initialDate,
   confirmLabel = 'Schedule',
 }: ScheduleModalProps) {
@@ -98,12 +98,12 @@ export function ScheduleModal({
         ) : (
           value &&
           !Number.isNaN(new Date(value).getTime()) && (
-            <p className="help">Goes live on {formatDateTime(fromDateTimeLocal(value))} (your local time).</p>
+            <p className="help">Planned for {formatDateTime(fromDateTimeLocal(value))} (your local time).</p>
           )
         )}
         <div className="mt-4 flex gap-2.5 rounded-xl bg-brand-50/80 p-3 text-xs leading-relaxed text-brand-900 dark:bg-brand-500/10 dark:text-brand-100">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
-          <span>You can change or remove the schedule later from the Content Library or Calendar.</span>
+          <span>Luma does not publish Instagram posts or Reels automatically at the scheduled time. The schedule is a plan in your calendar: open the item then and press Publish. You can change or remove the schedule later from the Content Library or Calendar.</span>
         </div>
       </form>
     </Modal>

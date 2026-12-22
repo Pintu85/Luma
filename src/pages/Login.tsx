@@ -32,8 +32,8 @@ export function Login() {
   const login = useAppStore((state) => state.login);
   const loginDemo = useAppStore((state) => state.loginDemo);
 
-  const [email, setEmail] = useState(DEMO_CREDENTIALS.email);
-  const [password, setPassword] = useState(DEMO_CREDENTIALS.password);
+  const [email, setEmail] = useState(DEMO_CREDENTIALS?.email ?? '');
+  const [password, setPassword] = useState(DEMO_CREDENTIALS?.password ?? '');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -48,6 +48,7 @@ export function Login() {
   }
 
   const fillDemo = () => {
+    if (!DEMO_CREDENTIALS) return;
     setEmail(DEMO_CREDENTIALS.email);
     setPassword(DEMO_CREDENTIALS.password);
     setFieldErrors({});
@@ -58,7 +59,7 @@ export function Login() {
     event.preventDefault();
     const errors: { email?: string; password?: string } = {};
     if (!email.trim()) errors.email = 'Enter your email address.';
-    else if (!isValidEmail(email)) errors.email = 'Enter a valid email address, like demo@luma.app.';
+    else if (!isValidEmail(email)) errors.email = 'Enter a valid email address, like you@business.com.';
     if (!password) errors.password = 'Enter your password.';
     setFieldErrors(errors);
     setFormError('');
@@ -179,6 +180,7 @@ export function Login() {
               <p className="mt-1.5 text-sm leading-relaxed text-muted">Open your demo workspace and pick up where you left off.</p>
             </div>
 
+            {DEMO_CREDENTIALS && (
             <div className="rounded-2xl border border-brand-100 bg-brand-50/70 p-3.5 dark:border-brand-500/25 dark:bg-brand-500/10">
               <div className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-200">
@@ -195,11 +197,12 @@ export function Login() {
               </div>
               <dl className="mt-2.5 grid grid-cols-[52px_1fr] gap-x-2 gap-y-1.5 text-xs">
                 <dt className="text-muted">Email</dt>
-                <dd className="font-mono font-semibold text-ink">demo@luma.app</dd>
+                <dd className="font-mono font-semibold text-ink">{DEMO_CREDENTIALS.email}</dd>
                 <dt className="text-muted">Password</dt>
-                <dd className="font-mono font-semibold text-ink">demo1234</dd>
+                <dd className="font-mono font-semibold text-ink">{DEMO_CREDENTIALS.password}</dd>
               </dl>
             </div>
+            )}
 
             <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
               {formError && (

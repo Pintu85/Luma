@@ -1,4 +1,4 @@
-import { apiRequest } from '@/services/apiClient';
+import { ApiError, apiRequest } from '@/services/apiClient';
 import { readApiSession } from '@/services/authService';
 
 export type FacebookContentType = 'text' | 'image' | 'multi_image' | 'video' | 'reel';
@@ -99,11 +99,30 @@ export async function listFacebookAccounts(businessId: string): Promise<{ config
   return apiRequest(`/api/social/facebook/accounts?businessId=${encodeURIComponent(businessId)}`, { token: tokenOrThrow() });
 }
 
-export async function disconnectFacebookAccount(id: string): Promise<void> {
-  await apiRequest(`/api/social/facebook/accounts/${encodeURIComponent(id)}`, {
+export interface FacebookDisconnectResult {
+  disconnected: boolean;
+  cancelledScheduled: number;
+}
+
+/**
+ * Disconnects a Page. If posts are still scheduled for it the server refuses with 409 and
+ * requiresConfirmation; call again with cancelScheduled=true to cancel them and disconnect.
+ * Use scheduledPostsBlockingDisconnect() to read that refusal.
+ */
+export async function disconnectFacebookAccount(id: string, cancelScheduled = false): Promise<FacebookDisconnectResult> {
+  const query = cancelScheduled ? '?cancelScheduled=true' : '';
+  return apiRequest<FacebookDisconnectResult>(`/api/social/facebook/accounts/${encodeURIComponent(id)}${query}`, {
     method: 'DELETE',
     token: tokenOrThrow(),
   });
+}
+
+/** The number of scheduled posts that blocked a disconnect, or null when the error is something else. */
+export function scheduledPostsBlockingDisconnect(error: unknown): number | null {
+  if (!(error instanceof ApiError) || error.status !== 409 || !error.data) return null;
+  if (error.data.requiresConfirmation !== true) return null;
+  const count = Number(error.data.scheduledCount);
+  return Number.isFinite(count) ? count : null;
 }
 
 export interface FacebookPublishInput {

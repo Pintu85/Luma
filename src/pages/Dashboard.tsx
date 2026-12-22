@@ -268,7 +268,7 @@ export function Dashboard() {
           value={scheduledPosts.length}
           helper={
             nextScheduledPost?.scheduledAt
-              ? `Next goes live ${formatDateShort(nextScheduledPost.scheduledAt)} at ${formatTime(nextScheduledPost.scheduledAt)}`
+              ? `Next planned ${formatDateShort(nextScheduledPost.scheduledAt)} at ${formatTime(nextScheduledPost.scheduledAt)}`
               : 'Nothing queued for this brand yet'
           }
           icon={CalendarClock}

@@ -1536,7 +1536,7 @@ export function PostCreator() {
                     </div>
                     <p className="help">
                       {authMode === 'api' && dataMode === 'real'
-                        ? 'Each selected destination is validated and published with its own Meta API call. Media is uploaded via Cloudflare R2 when needed. Facebook scheduled posts are published by the backend worker; Instagram scheduling is saved in Luma.'
+                        ? 'Each selected destination is validated and published with its own Meta API call. Media is uploaded via Cloudflare R2 when needed. Facebook scheduled posts are published by the backend worker. Instagram scheduling is only a reminder in your calendar: Luma does not auto-publish to Instagram.'
                         : 'Demo mode: publishing and scheduling are simulated. Nothing is sent to Instagram or Facebook.'}
                     </p>
                   </section>
@@ -1634,7 +1634,7 @@ export function PostCreator() {
         onClose={() => setScheduleOpen(false)}
         onConfirm={handleScheduleConfirm}
         title="Schedule post"
-        description="Pick when this post should go live. This demo saves the schedule in your browser and does not publish to Instagram."
+        description="Pick a date and time for this post in your content calendar."
         initialDate={scheduledAt}
         confirmLabel={savedStatus === 'scheduled' ? 'Update schedule' : 'Schedule post'}
       />

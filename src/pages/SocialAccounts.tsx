@@ -13,10 +13,11 @@ import {
   getFacebookConnectUrl,
   getFacebookPendingPages,
   listFacebookAccounts,
+  scheduledPostsBlockingDisconnect,
   type FacebookAccount,
   type FacebookPendingPage,
 } from '@/services/facebookApi';
-import { getMetaConnectUrl, getMetaStatus, type MetaStatus } from '@/services/metaApi';
+import { disconnectInstagram, getMetaConnectUrl, getMetaStatus, type MetaStatus } from '@/services/metaApi';
 import { useAppStore } from '@/store/useAppStore';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -53,6 +54,10 @@ export function SocialAccounts() {
   const [connectingPageId, setConnectingPageId] = useState<string | null>(null);
   const [disconnectTarget, setDisconnectTarget] = useState<FacebookAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [igDisconnectOpen, setIgDisconnectOpen] = useState(false);
+  const [igDisconnecting, setIgDisconnecting] = useState(false);
+  // Set when the server reports scheduled posts for the Page: the next confirm cancels them.
+  const [scheduledBlocking, setScheduledBlocking] = useState<number | null>(null);
   const handledCallbackRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -177,14 +182,44 @@ export function SocialAccounts() {
     if (!disconnectTarget) return;
     setDisconnecting(true);
     try {
-      await disconnectFacebookAccount(disconnectTarget.id);
+      const result = await disconnectFacebookAccount(disconnectTarget.id, scheduledBlocking !== null);
       setAccounts((previous) => previous.filter((item) => item.id !== disconnectTarget.id));
-      toast(`Facebook Page "${disconnectTarget.pageName}" disconnected.`, 'success');
+      const cancelled = result?.cancelledScheduled ?? 0;
+      toast(
+        cancelled > 0
+          ? `Facebook Page "${disconnectTarget.pageName}" disconnected. ${cancelled} scheduled post(s) were cancelled.`
+          : `Facebook Page "${disconnectTarget.pageName}" disconnected.`,
+        'success',
+      );
       setDisconnectTarget(null);
+      setScheduledBlocking(null);
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not disconnect the Page.', 'error');
+      const blocking = scheduledPostsBlockingDisconnect(err);
+      if (blocking !== null && scheduledBlocking === null) {
+        // Keep the dialog open and ask again, now naming the posts that would be cancelled.
+        setScheduledBlocking(blocking);
+      } else {
+        toast(err instanceof Error ? err.message : 'Could not disconnect the Page.', 'error');
+      }
     } finally {
       setDisconnecting(false);
+    }
+  };
+
+  const confirmInstagramDisconnect = async () => {
+    if (!activeBusiness) return;
+    setIgDisconnecting(true);
+    try {
+      await disconnectInstagram(activeBusiness.id);
+      setMetaStatus((previous) =>
+        previous ? { ...previous, connected: false, hasInstagram: false, tokenStatus: null, expiresAtUtc: null } : previous,
+      );
+      toast('Instagram disconnected from this business.', 'success');
+      setIgDisconnectOpen(false);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not disconnect Instagram.', 'error');
+    } finally {
+      setIgDisconnecting(false);
     }
   };
 
@@ -192,7 +227,9 @@ export function SocialAccounts() {
     return <div className="card p-8 text-center text-sm text-muted">No business profile found. Create one in My Business.</div>;
   }
 
-  const instagramConnected = Boolean(metaStatus?.connected && metaStatus.hasInstagram);
+  const instagramLinked = Boolean(metaStatus?.connected);
+  const instagramNeedsReconnect = instagramLinked && Boolean(metaStatus?.tokenStatus) && metaStatus?.tokenStatus !== 'connected';
+  const instagramConnected = Boolean(metaStatus?.connected && metaStatus.hasInstagram) && !instagramNeedsReconnect;
 
   return (
     <div>
@@ -306,14 +343,32 @@ export function SocialAccounts() {
               )}
             >
               <span className={cn('h-1.5 w-1.5 rounded-full', instagramConnected ? 'bg-emerald-500' : 'bg-amber-500')} aria-hidden="true" />
-              {instagramConnected ? 'Connected' : metaStatus?.configured ? 'Not connected' : 'Not configured'}
+              {instagramConnected
+                ? 'Connected'
+                : instagramNeedsReconnect
+                  ? 'Reconnect needed'
+                  : metaStatus?.configured
+                    ? 'Not connected'
+                    : 'Not configured'}
             </span>
           </div>
+          {instagramNeedsReconnect && (
+            <p className="mt-3 flex items-start gap-2 text-[12.5px] leading-relaxed text-amber-800 dark:text-amber-200">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              The Instagram connection has expired or is no longer valid. Reconnect Instagram before publishing.
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => void handleConnectInstagram()} loading={igBusy} disabled={!liveMode}>
               {!igBusy && <InstagramGlyph className="h-4 w-4" aria-hidden="true" />}
-              {igBusy ? 'Opening Meta…' : instagramConnected ? 'Reconnect Instagram' : 'Connect Instagram'}
+              {igBusy ? 'Opening Meta…' : instagramLinked ? 'Reconnect Instagram' : 'Connect Instagram'}
             </Button>
+            {instagramLinked && (
+              <Button variant="ghost" onClick={() => setIgDisconnectOpen(true)} disabled={!liveMode}>
+                <Link2Off className="h-4 w-4" aria-hidden="true" />
+                Disconnect
+              </Button>
+            )}
             <Link to="/instagram" className="inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-bold text-brand-600 hover:underline dark:text-brand-300">
               Open Instagram Manager
             </Link>
@@ -413,12 +468,37 @@ export function SocialAccounts() {
 
       <ConfirmDialog
         open={Boolean(disconnectTarget)}
-        onClose={() => !disconnecting && setDisconnectTarget(null)}
+        onClose={() => {
+          if (disconnecting) return;
+          setDisconnectTarget(null);
+          setScheduledBlocking(null);
+        }}
         onConfirm={() => void confirmDisconnect()}
         loading={disconnecting}
         title={disconnectTarget ? `Disconnect Facebook Page "${disconnectTarget.pageName}"?` : 'Disconnect Facebook Page?'}
-        description="The stored Page token is deleted. Scheduled posts for this Page will fail until you reconnect it. Published posts on Facebook are not affected."
-        confirmLabel={disconnecting ? 'Disconnecting…' : 'Disconnect Page'}
+        description={
+          scheduledBlocking !== null
+            ? `${scheduledBlocking} scheduled post(s) are waiting for this Page. Disconnecting will cancel them. They stay in your history as cancelled. Published posts on Facebook are not affected.`
+            : 'The stored Page token is deleted and the Page is removed from Luma. Your post history is kept. Published posts on Facebook are not affected.'
+        }
+        confirmLabel={
+          disconnecting
+            ? 'Disconnecting…'
+            : scheduledBlocking !== null
+              ? `Cancel ${scheduledBlocking} post(s) and disconnect`
+              : 'Disconnect Page'
+        }
+        cancelLabel="Keep connected"
+      />
+
+      <ConfirmDialog
+        open={igDisconnectOpen}
+        onClose={() => !igDisconnecting && setIgDisconnectOpen(false)}
+        onConfirm={() => void confirmInstagramDisconnect()}
+        loading={igDisconnecting}
+        title="Disconnect Instagram from this business?"
+        description="Luma deletes its stored Instagram token for this business. Posts already on Instagram are not affected. To remove Luma's access inside Meta too, remove the app in your Facebook Business Integrations settings."
+        confirmLabel={igDisconnecting ? 'Disconnecting…' : 'Disconnect Instagram'}
         cancelLabel="Keep connected"
       />
     </div>

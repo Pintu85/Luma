@@ -291,3 +291,18 @@ export async function renderReelScene(
     preRendered: true,
   };
 }
+
+/**
+ * Renders only the text layer of a scene as a transparent 1080×1920 PNG. Used for video scenes:
+ * the API draws the uploaded clip underneath it.
+ */
+export function renderReelSceneOverlay(scene: ReelScene, index: number, totalScenes: number, business: Business): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not initialize canvas renderer.');
+  ctx.clearRect(0, 0, W, H);
+  drawSceneOverlay(ctx, scene, index, totalScenes, business);
+  return canvas.toDataURL('image/png');
+}

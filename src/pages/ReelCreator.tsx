@@ -60,8 +60,10 @@ import { ai } from '@/services/aiService';
 import { publishReelToInstagram } from '@/services/metaApi';
 import { publishToFacebook } from '@/services/facebookApi';
 import { DestinationPicker, type PublishDestinationSelection } from '@/components/social/DestinationPicker';
-import { exportReelMp4 } from '@/services/reelExportApi';
-import { renderReelScene } from '@/lib/renderReelScene';
+import { exportReelMp4, type ReelExportSceneInput } from '@/services/reelExportApi';
+import { MAX_VIDEO_UPLOAD_BYTES, uploadVideo } from '@/services/mediaApi';
+import { readApiSession } from '@/services/authService';
+import { renderReelScene, renderReelSceneOverlay } from '@/lib/renderReelScene';
 import { useAppStore } from '@/store/useAppStore';
 import type { ContentStatus, OfferingRef, Reel, ReelDuration, ReelMedia, ReelScene, ReelStyle } from '@/types';
 
@@ -401,12 +403,22 @@ export function ReelCreator() {
           toast(`${file.name}: ${errorMessage(error)}`, 'error');
         }
       } else if (file.type.startsWith('video/')) {
-        if (file.size > 150 * 1024 * 1024) {
+        if (file.size > MAX_VIDEO_UPLOAD_BYTES) {
           skippedLarge = true;
           continue;
         }
-        // Videos stay in the timeline as preview clips. The demo does not upload or store large video files.
-        additions.push({ id: uid('media'), name: file.name, kind: 'video', src: null });
+        const session = authMode === 'api' && dataMode === 'real' ? readApiSession() : null;
+        if (!session) {
+          // Without the Luma API there is nowhere to store the clip: keep it as a timeline placeholder.
+          additions.push({ id: uid('media'), name: file.name, kind: 'video', src: null });
+          continue;
+        }
+        try {
+          const src = await uploadVideo(session.token, file);
+          additions.push({ id: uid('media'), name: file.name, kind: 'video', src });
+        } catch (error) {
+          toast(`${file.name} was not uploaded: ${errorMessage(error)}`, 'error');
+        }
       } else {
         toast(`${file.name} is not an image or video. Skipped.`, 'info');
       }
@@ -416,7 +428,7 @@ export function ReelCreator() {
       setMedia((previous) => [...previous, ...additions]);
       toast(`${additions.length} media ${additions.length === 1 ? 'item' : 'items'} added to your Reel.`, 'success');
     }
-    if (skippedLarge) toast('A video was skipped because it is larger than 150 MB.', 'info');
+    if (skippedLarge) toast('A video was skipped because it is larger than 100 MB.', 'info');
     if (hitLimit) toast(`Only ${MAX_MEDIA} media items can be added. Extra files were skipped.`, 'info');
     setMediaBusy(false);
     if (mediaInputRef.current) mediaInputRef.current.value = '';
@@ -561,21 +573,7 @@ export function ReelCreator() {
         }
         setPublishing(true);
         try {
-          const renderedScenes = await Promise.all(
-            scenes.map(async (scene, index) => {
-              const rawImg = imageMedia.length > 0 ? imageMedia[index % imageMedia.length].src : null;
-              const rendered = await renderReelScene(scene, index, scenes.length, { coverGradient }, business, rawImg);
-              return {
-                label: scene.label || `Scene ${index + 1}`,
-                duration: scene.duration,
-                onScreenText: scene.onScreenText,
-                voiceover: scene.voiceover,
-                imageUrl: rendered.imageUrl,
-                overlayUrl: rendered.overlayUrl,
-                preRendered: rendered.preRendered,
-              };
-            }),
-          );
+          const renderedScenes = await buildExportScenes();
           const exported = await exportReelMp4(renderedScenes, title.trim() || 'Luma Reel', duration);
           videoUrl = exported.url.startsWith('http')
             ? exported.url
@@ -676,21 +674,7 @@ export function ReelCreator() {
     }
     setExporting(true);
     try {
-      const renderedScenes = await Promise.all(
-        scenes.map(async (scene, index) => {
-          const rawImg = imageMedia.length > 0 ? imageMedia[index % imageMedia.length].src : null;
-          const rendered = await renderReelScene(scene, index, scenes.length, { coverGradient }, business, rawImg);
-          return {
-            label: scene.label || `Scene ${index + 1}`,
-            duration: scene.duration,
-            onScreenText: scene.onScreenText,
-            voiceover: scene.voiceover,
-            imageUrl: rendered.imageUrl,
-            overlayUrl: rendered.overlayUrl,
-            preRendered: rendered.preRendered,
-          };
-        }),
-      );
+      const renderedScenes = await buildExportScenes();
       const result = await exportReelMp4(renderedScenes, title.trim() || 'Luma Reel', duration);
       const fullUrl = result.url.startsWith('http')
         ? result.url
@@ -738,6 +722,36 @@ export function ReelCreator() {
   };
 
   const imageMedia = media.filter((item) => item.kind === 'image' && item.src);
+  // Images and uploaded clips, in timeline order. Placeholder clips (no upload) are skipped.
+  const exportMedia = media.filter((item) => item.src && (item.kind === 'image' || /^https?:\/\//i.test(item.src)));
+
+  /**
+   * Scenes for the MP4 export. An image scene is drawn in the browser; a scene whose media is an
+   * uploaded clip sends the clip (by its path on the API) plus a transparent text layer, and the API
+   * draws the clip underneath. Clip audio is not used: Reel export has no audio yet.
+   */
+  const buildExportScenes = (): Promise<ReelExportSceneInput[]> =>
+    Promise.all(
+      scenes.map(async (scene, index) => {
+        const base = {
+          label: scene.label || `Scene ${index + 1}`,
+          duration: scene.duration,
+          onScreenText: scene.onScreenText,
+          voiceover: scene.voiceover,
+        };
+        const item = exportMedia.length > 0 ? exportMedia[index % exportMedia.length] : null;
+        if (item?.kind === 'video' && item.src) {
+          return {
+            ...base,
+            videoUrl: new URL(item.src).pathname,
+            overlayUrl: renderReelSceneOverlay(scene, index, scenes.length, business),
+            preRendered: true,
+          };
+        }
+        const rendered = await renderReelScene(scene, index, scenes.length, { coverGradient }, business, item?.src ?? null);
+        return { ...base, imageUrl: rendered.imageUrl, overlayUrl: rendered.overlayUrl, preRendered: rendered.preRendered };
+      }),
+    );
   const quickFlow = mode === 'quick' && !quickMore;
   const quickBriefScreen = quickFlow && step === 1;
   const quickResultScreen = quickFlow && step === 2 && (generating || hasScript);
@@ -1236,7 +1250,11 @@ export function ReelCreator() {
                                 <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
                                   {item.kind === 'video' ? 'Video clip' : 'Image'} · Scene {index + 1}
                                 </div>
-                                {item.kind === 'video' && <div className="mt-0.5 text-[10.5px] text-muted">Preview placeholder in this demo</div>}
+                                {item.kind === 'video' && (
+                                  <div className="mt-0.5 text-[10.5px] text-muted">
+                                    {item.src ? 'Uploaded · used in MP4 export (no sound)' : 'Placeholder: sign in to the Luma API to upload clips'}
+                                  </div>
+                                )}
                               </div>
                               <button type="button" onClick={() => removeMedia(item.id)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-rose-500/10 hover:text-rose-600" aria-label={`Remove ${item.name}`}>
                                 <Trash2 className="h-4 w-4" />
@@ -1246,7 +1264,7 @@ export function ReelCreator() {
                         })}
                       </div>
                     )}
-                    <p className="help">Images are resized and saved in this browser. Video clips are kept as timeline placeholders, because real video generation and upload are not part of this demo.</p>
+                    <p className="help">Images are resized and saved in this browser. With the Luma API, video clips (MP4, MOV or WebM, up to 100 MB) are uploaded and used in the MP4 export, trimmed to each scene. Clip sound and voiceover audio are not supported yet: exported Reels are silent.</p>
                   </section>
 
                   <section className="card p-5 sm:p-6" aria-label="Timeline preview">
@@ -1436,7 +1454,7 @@ export function ReelCreator() {
         <ReelPlayer reel={previewReel} business={business} autoPlay className="max-w-[300px]" />
       </Modal>
 
-      <ScheduleModal open={scheduleOpen} onClose={() => setScheduleOpen(false)} onConfirm={handleScheduleConfirm} title="Schedule Reel" description="Pick when this Reel should go live. This demo saves the schedule in your browser and does not publish to Instagram." initialDate={scheduledAt} confirmLabel={savedStatus === 'scheduled' ? 'Update schedule' : 'Schedule Reel'} />
+      <ScheduleModal open={scheduleOpen} onClose={() => setScheduleOpen(false)} onConfirm={handleScheduleConfirm} title="Schedule Reel" description="Pick a date and time for this Reel in your content calendar." initialDate={scheduledAt} confirmLabel={savedStatus === 'scheduled' ? 'Update schedule' : 'Schedule Reel'} />
 
       <ConfirmDialog
         open={publishOpen}

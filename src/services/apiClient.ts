@@ -3,11 +3,14 @@ export const API_BASE_URL =
 
 export class ApiError extends Error {
   status: number;
+  /** The parsed JSON error body, when the server sent one (for fields such as requiresConfirmation). */
+  data: Record<string, unknown> | null;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, data: Record<string, unknown> | null = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.data = data;
   }
 
   /** True when the API could not be reached at all (server down, CORS, network). */
@@ -61,7 +64,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       response.status === 401
         ? 'Your session has ended. Sign in again.'
         : `The server returned an error (${response.status}).`;
-    throw new ApiError(serverMessage || fallback, response.status);
+    const data = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+    throw new ApiError(serverMessage || fallback, response.status, data);
   }
 
   return payload as T;

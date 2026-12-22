@@ -3,7 +3,12 @@ dist
 dist-ssr
 *.local
 .DS_Store
+.vscode/*
 !.vscode/extensions.json
+.env
+.env.*
+!.env.example
+.tmp/
 npm-debug.log*
 backend/
 config.bat

@@ -450,7 +450,7 @@ export function Library() {
 
                     <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3">
                       <span className="min-w-0 truncate text-[11px] font-medium text-muted">
-                        {item.status === 'scheduled' && item.scheduledAt ? `Goes live ${formatDateShort(item.scheduledAt)}` : formatDateShort(item.updatedAt)}
+                        {item.status === 'scheduled' && item.scheduledAt ? `Planned ${formatDateShort(item.scheduledAt)}` : formatDateShort(item.updatedAt)}
                       </span>
                       <div className="flex shrink-0 items-center gap-1">
                         {item.status !== 'published' && (
@@ -578,8 +578,8 @@ export function Library() {
         title={scheduleTarget?.status === 'scheduled' ? 'Reschedule content' : 'Schedule content'}
         description={
           isRealMode
-            ? 'Pick when this should go live. The schedule is saved to your account.'
-            : 'Pick when this should go live. The schedule is saved in this browser and does not publish to Instagram.'
+            ? 'Pick a date and time. The schedule is saved to your account.'
+            : 'Pick a date and time. The schedule is saved in this browser.'
         }
         initialDate={scheduleTarget?.scheduledAt ?? null}
         confirmLabel={scheduleTarget?.status === 'scheduled' ? 'Update schedule' : 'Schedule'}

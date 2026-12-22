@@ -51,3 +51,17 @@ export async function uploadImage(token: string, file: File): Promise<string> {
   const result = await apiRequest<MediaUploadResponse>('/api/media', { method: 'POST', token, body: form });
   return result.url;
 }
+
+/** Largest clip the API accepts (it checks too). */
+export const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024;
+
+/**
+ * Uploads an MP4, MOV or WebM clip for Reel export. The server checks the file really is a video and
+ * stores it under the signed-in user's uploads. Returns the clip's URL.
+ */
+export async function uploadVideo(token: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append('file', file);
+  const result = await apiRequest<MediaUploadResponse>('/api/media/video', { method: 'POST', token, body: form });
+  return result.url;
+}

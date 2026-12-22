@@ -249,7 +249,7 @@ export const useAppStore = create<AppStore>((set, get) => {
     } catch (error) {
       if (error instanceof ApiError && error.isNetworkError) {
         // Keep the demo working when the API is offline.
-        if (cleanEmail === DEMO_CREDENTIALS.email && password === DEMO_CREDENTIALS.password) {
+        if (DEMO_CREDENTIALS && cleanEmail === DEMO_CREDENTIALS.email && password === DEMO_CREDENTIALS.password) {
           enterLocalDemo(remember);
           get().toast('The API server is offline. You are in the local demo workspace.', 'info');
           return { ok: true };
@@ -274,6 +274,11 @@ export const useAppStore = create<AppStore>((set, get) => {
   },
 
   loginDemo: async () => {
+    if (!DEMO_CREDENTIALS) {
+      // No shared demo account is configured for this deployment: use the browser-only demo.
+      enterLocalDemo(true);
+      return;
+    }
     try {
       const session = await authService.loginWithApi(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password);
       await applyApiSession(session, true);

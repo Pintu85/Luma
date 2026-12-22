@@ -9,6 +9,8 @@ export interface ReelExportSceneInput {
   imageUrl?: string | null;
   preRendered?: boolean;
   overlayUrl?: string | null;
+  /** A clip uploaded with uploadVideo (only the user's own uploads are accepted). Its audio is not used. */
+  videoUrl?: string | null;
 }
 
 export interface ReelExportResult {

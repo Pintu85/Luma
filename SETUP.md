@@ -22,7 +22,7 @@ Status words used below:
 |---|---|
 | `Luma-API/Luma.Api/.env` (or its parent folder) | Backend keys. Copy `.env.example` and fill in what you have. **Never commit `.env`.** |
 | `Luma-API/Luma.Api/appsettings.json` | Non-secret settings: `Auth`, `RateLimits`, `MediaLibrary`, `Cors:AllowedOrigins`. Override any of them with env vars, for example `Auth__AccessTokenMinutes=15`. |
-| **Admin > Integrations** (in the app) | Most provider keys can be saved here instead of `.env`: Gemini, Groq, Pexels, Pixabay, Meta, Shopify app, Email, Payment and R2. Saved values override `.env`. They are stored encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY`. |
+| **Admin > Integrations** (in the app) | Most provider keys can be saved here instead of `.env`: Gemini, Gemini image generation, Groq, Pexels, Pixabay, Meta, Shopify app, Email, Payment and R2. Saved values override `.env`. They are stored encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY`. |
 | **Admin > Billing** (in the app) | Plans, prices, credits, storage limits and credit packs. |
 | `luma-social-studio/.env` | Frontend: `VITE_API_URL`, and optionally `VITE_DEMO_EMAIL`/`VITE_DEMO_PASSWORD` for the demo button. |
 
@@ -76,6 +76,7 @@ Notes:
   - `AddAccountManagement`: email verification, refresh tokens, lockout, account deletion.
   - `AddMediaLibrary`: media assets and usage. It also sets plan storage limits: free plans 500 MB, paid plans 10 GB, but only where the limit is still unset.
   - `AddSocialAnalytics`: daily analytics snapshots and sync health per connected account.
+  - `AddImageGeneration`: AI image history. It also adds the `ai_images` feature to every existing plan.
 - All of these are additive. None of them drop data.
 
 ### 3.3 AI content (Gemini / Groq) (**Optional**, but the main feature)
@@ -83,6 +84,7 @@ Notes:
 - `GEMINI_API_KEY`: free key from Google AI Studio (aistudio.google.com).
 - `GROQ_API_KEY`: free key from console.groq.com. Used as the fallback.
 - Neither is a paid API. With no key, AI generation reports that it is not configured.
+- AI **image** generation is separate and paid. See section 3.14.
 - `OPENROUTER_API_KEY` is reserved and unused.
 
 ### 3.4 Stock images (**Optional**)
@@ -215,6 +217,32 @@ Meta's limits that you will see in the app:
 
 **Not verified live:** the tests use a fake Meta API. With a real account, check that the numbers on `/analytics` match Instagram's and Facebook's own insights screens.
 
+### 3.14 AI Image Studio (**Optional**, paid API, needs the Media Library)
+
+The AI Image Studio (`/image-studio`) makes marketing images with a **Gemini image model**. It has its own key and settings, kept apart from the text AI in section 3.3. Groq and Gemini text models are never used to make images.
+
+**Image output is a paid API. There is no free tier.** Google charges per image, for example about $0.034 per 1K image on `gemini-nano-banana-2.1` (Google's list price on 2026-12-22; check the current price). Luma charges users **5 credits per image** on every plan.
+
+| Setting | Where | What to do |
+|---|---|---|
+| `GEMINI_IMAGE_API_KEY` | `.env`, or Admin > Integrations > "AI image generation (Gemini)" | A Google AI Studio key on a Google Cloud project **with billing enabled**. It can be a different key from `GEMINI_API_KEY`. Without it the page says image generation is not set up. |
+| `GEMINI_IMAGE_MODEL` | `.env` or Admin > Integrations | Default `gemini-nano-banana-2.1` (stable). `gemini-nano-banana-3` is newer. It must be an image model. |
+| `ImageGeneration:CreditsPerImage` | appsettings | Default 5. This is the only place the price is set. The browser never sends a price. |
+| `ImageGeneration:TimeoutSeconds` | appsettings | Default 120 |
+| `ImageGeneration:MaxReferenceImages` | appsettings | Default 3: a product photo plus Media Library images |
+
+How it works:
+- **Credits.** They are reserved before the provider is called. If the provider or storage fails, they are refunded automatically, once per request. Repeating a request with the same request id returns the first image without charging again. A user can run only one generation at a time. If the server stops partway through a request, it is refunded when that user next generates.
+- **Storage.** Every image is saved to the Media Library (private R2 bucket) as "AI generated". Nothing is kept permanently on the API server's disk.
+- **Plan feature.** The feature key is `ai_images`. The `AddImageGeneration` migration adds it to every existing plan. To restrict it, remove it from a plan in Admin > Billing.
+- **Variations and AI edits.** These send the original image back to the model as a reference and save the result as a **new** image. The original is never changed.
+- **Product photos.** A product photo is sent as a reference. The model tries to keep the product's look, but **exact reproduction is not guaranteed**. Users are told to check results.
+- **Text in images.** Images have no text unless the user turns on "Draw text into the image" and types the exact words. For prices and offers, the page suggests adding text in Creative Studio instead ("Open in Creative Studio" passes the image and an optional headline and CTA).
+- **Marketing text.** Headlines, captions, CTAs and hashtags use the existing text AI (post copy, 1 credit). This needs a business.
+- **SynthID.** Every Gemini image carries Google's invisible SynthID watermark marking it as AI-generated. The page says so.
+
+**Not verified live:** no real Gemini image call has been made. The tests and the browser check used a fake image API. Before launch, set a billed key and generate one image of each aspect ratio (1:1, 4:5, 9:16, 16:9). Check the result, the charge in Google's billing, and the 5-credit deduction in Luma. The Interactions API request format comes from Google's docs as of 2026-12-22.
+
 ---
 
 ## 4. Production checklist
@@ -232,6 +260,7 @@ Meta's limits that you will see in the app:
 - [ ] The Meta app has `read_insights` and `instagram_manage_insights`, with App Review done if others' accounts will use it.
 - [ ] Users have been told to reconnect their Facebook Pages once, for Page insights.
 - [ ] Users have been told they need to sign in again once.
+- [ ] If AI images are offered: a billed Gemini image key is set, one test image per ratio was generated, and the credit charge was checked.
 
 ## 5. What has and has not been verified
 
@@ -245,3 +274,4 @@ Meta's limits that you will see in the app:
 | Reel export with FFmpeg | Yes (on Windows) | Not applicable |
 | Meta and Shopify | Partial | Follow their setup docs and test with your own app |
 | Social analytics (Instagram, Facebook insights) | Fake Meta API, plus a browser check against a local fake | **No** |
+| AI Image Studio (Gemini images) | Fake image API (33 tests), plus a browser check against a local fake | **No** |

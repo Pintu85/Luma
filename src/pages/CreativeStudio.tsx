@@ -430,6 +430,27 @@ export function CreativeStudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [designParam, apiMode]);
 
+  // Open a Media Library image as the photo (?asset={id}), for example from the AI Image Studio.
+  // Optional headline, subline, cta and format params fill the text overlay; nothing is drawn into the image itself.
+  const assetParam = searchParams.get('asset');
+  const [openedAsset, setOpenedAsset] = useState<string | null>(null);
+  useEffect(() => {
+    if (!assetParam || !apiMode || designParam || assetParam === openedAsset) return;
+    let cancelled = false;
+    (async () => {
+      const formatParam = searchParams.get('format');
+      if (formatParam && FORMATS.some((f) => f.id === formatParam)) setFormatId(formatParam as FormatId);
+      const text = (key: string, max: number) => (searchParams.get(key) ?? '').trim().slice(0, max);
+      if (text('headline', 60)) setHeadline(text('headline', 60));
+      if (text('subline', 90)) setSubline(text('subline', 90));
+      if (text('cta', 30)) setCta(text('cta', 30));
+      await pickLibraryPhoto({ id: assetParam } as MediaAsset);
+      if (!cancelled) setOpenedAsset(assetParam);
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assetParam, apiMode, designParam]);
+
   const renderFull = (): HTMLCanvasElement | null => {
     const off = document.createElement('canvas');
     off.width = spec.w;

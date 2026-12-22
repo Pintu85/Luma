@@ -130,6 +130,8 @@ export function MediaPreview({ assetId, onClose, onChanged, onDeleted }: Props) 
                   <p className="text-sm text-muted">Preview unavailable.</p>
                 ) : asset.mediaType === 'video' ? (
                   <video src={asset.previewUrl} controls playsInline className="max-h-full max-w-full" />
+                ) : asset.mediaType === 'audio' ? (
+                  <audio src={asset.previewUrl} controls className="w-full max-w-md" />
                 ) : (
                   <img src={asset.previewUrl} alt={asset.fileName} style={{ transform: `scale(${zoom})`, transformOrigin: 'center' }} className="max-h-full max-w-full object-contain transition-transform" />
                 )}
@@ -162,6 +164,7 @@ export function MediaPreview({ assetId, onClose, onChanged, onDeleted }: Props) 
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-line p-3 text-xs">
                 <dt className="text-muted">Type</dt><dd className="text-ink">{KIND_LABELS[asset.kind]} ({asset.fileExtension.replace('.', '').toUpperCase()})</dd>
                 <dt className="text-muted">Size</dt><dd className="text-ink">{formatBytes(asset.sizeBytes)}</dd>
+                {asset.durationSeconds ? (<><dt className="text-muted">Length</dt><dd className="text-ink">{asset.durationSeconds.toFixed(1)} s</dd></>) : null}
                 <dt className="text-muted">Added</dt><dd className="text-ink">{formatDateTime(asset.createdAtUtc)}</dd>
                 <dt className="text-muted">Source</dt><dd className="text-ink">{SOURCE_LABELS[asset.source]}</dd>
                 <dt className="text-muted">Business</dt><dd className="text-ink">{asset.businessName ?? 'None'}</dd>

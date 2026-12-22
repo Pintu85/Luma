@@ -22,7 +22,7 @@ Status words used below:
 |---|---|
 | `Luma-API/Luma.Api/.env` (or its parent folder) | Backend keys. Copy `.env.example` and fill in what you have. **Never commit `.env`.** |
 | `Luma-API/Luma.Api/appsettings.json` | Non-secret settings: `Auth`, `RateLimits`, `MediaLibrary`, `Cors:AllowedOrigins`. Override any of them with env vars, for example `Auth__AccessTokenMinutes=15`. |
-| **Admin > Integrations** (in the app) | Most provider keys can be saved here instead of `.env`: Gemini, Gemini image generation, Groq, Pexels, Pixabay, Meta, Shopify app, Email, Payment and R2. Saved values override `.env`. They are stored encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY`. |
+| **Admin > Integrations** (in the app) | Most provider keys can be saved here instead of `.env`: Gemini, Gemini image generation, text to speech, speech to text, Groq, Pexels, Pixabay, Meta, Shopify app, Email, Payment and R2. Saved values override `.env`. They are stored encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY`. |
 | **Admin > Billing** (in the app) | Plans, prices, credits, storage limits and credit packs. |
 | `luma-social-studio/.env` | Frontend: `VITE_API_URL`, and optionally `VITE_DEMO_EMAIL`/`VITE_DEMO_PASSWORD` for the demo button. |
 
@@ -36,7 +36,7 @@ Status words used below:
 | SQL Server or LocalDB | Database | Development uses `(localdb)\LumaLocal`. Set `ConnectionStrings:DefaultConnection` for production. |
 | Node.js 20+ and npm | Frontend | `npm install`, then `npm run dev` or `npm run build` |
 | `dotnet-ef` tool | Running migrations | `dotnet tool install --global dotnet-ef` |
-| **FFmpeg** on PATH | Reel export (MP4) | Without it, Reel export fails with a clear error. On Windows: `winget install Gyan.FFmpeg`. On Linux: `apt install ffmpeg`. |
+| **FFmpeg** and **ffprobe** on PATH | Reel export (MP4), Reel audio mixing, audio upload checks | Without it, Reel export fails with a clear error. On Windows: `winget install Gyan.FFmpeg`. On Linux: `apt install ffmpeg`. |
 | **Fonts** | Reel export captions | **The code currently looks only in Windows font paths** (`C:/Windows/Fonts/segoeui*.ttf`, `arial*`, `calibri*`). On a Linux server, Reel export needs a code change to add a font path such as DejaVu or Noto. This is a known gap. |
 | **Python 3 + rembg** | Background removal in Creative Studio | `pip install "rembg[cpu]"`. Set `PYTHON_PATH` if `python` is not on PATH. The script is `Luma.Api/Scripts/remove_bg.py`. The first run downloads a model, about 170 MB. |
 
@@ -77,6 +77,7 @@ Notes:
   - `AddMediaLibrary`: media assets and usage. It also sets plan storage limits: free plans 500 MB, paid plans 10 GB, but only where the limit is still unset.
   - `AddSocialAnalytics`: daily analytics snapshots and sync health per connected account.
   - `AddImageGeneration`: AI image history. It also adds the `ai_images` feature to every existing plan.
+  - `AddReelAudio`: voiceover history, subtitle tracks, the admin music library and audio length on media items. It also adds the `ai_audio` feature to every existing plan.
 - All of these are additive. None of them drop data.
 
 ### 3.3 AI content (Gemini / Groq) (**Optional**, but the main feature)
@@ -243,6 +244,33 @@ How it works:
 
 **Not verified live:** no real Gemini image call has been made. The tests and the browser check used a fake image API. Before launch, set a billed key and generate one image of each aspect ratio (1:1, 4:5, 9:16, 16:9). Check the result, the charge in Google's billing, and the 5-credit deduction in Luma. The Interactions API request format comes from Google's docs as of 2026-12-22.
 
+### 3.15 AI Reel audio: voiceover, music, subtitles (**Optional**, needs FFmpeg and the Media Library)
+
+Reel Studio (step 3) has a Sound panel, a Subtitles panel and a timeline with four tracks: video, voiceover, music and subtitles. The export mixes the audio with FFmpeg and burns subtitles into the MP4. Without audio turned on, export works exactly as before (silent MP4).
+
+Voiceover and transcription use their **own** providers and keys, kept apart from the text AI in section 3.3.
+
+| Setting | Where | What to do |
+|---|---|---|
+| `GEMINI_TTS_API_KEY` | `.env`, or Admin > Integrations > "AI voiceovers (Gemini TTS)" | A Google AI Studio key. It can be the same key as `GEMINI_API_KEY` or a different one. Without it, the voiceover section says it is not set up. |
+| `GEMINI_TTS_MODEL` | `.env` or Admin > Integrations | Default `gemini-3.8-flash-tts`. It must be a TTS model. |
+| `GROQ_STT_API_KEY` | `.env`, or Admin > Integrations > "Subtitles from speech (Groq Whisper)" | A Groq key, used for Whisper (`whisper-large-v3-turbo`). It can be the same as `GROQ_API_KEY`. Without it, "From speech" subtitles are off; "From script" subtitles still work. |
+| `TextToSpeech:CreditsPerVoiceover` | appsettings | Default 1 |
+| `SpeechToText:CreditsPerTranscription` | appsettings | Default 1 |
+| `TextToSpeech:MaxTextLength`, `SpeechToText:MaxFileMb`, `SpeechToText:MaxSeconds` | appsettings | Defaults 2500 characters, 25 MB, 600 seconds |
+| `ReelExport:TimeoutSeconds` | appsettings (optional) | Default 300. How long one export may run before FFmpeg is stopped |
+
+How it works:
+- **Credits.** Voiceover 1 credit, speech-to-text 1 credit, on every plan. Script-based subtitles, voice samples and exports are free. Credits are taken on the server before the provider is called and refunded once if it fails. Repeating a request id does not charge twice. The feature key is `ai_audio`; the `AddReelAudio` migration adds it to every existing plan.
+- **Voices.** The voice list is Gemini's published TTS voice list. Voice samples are generated once per voice and cached in memory (free to the user, but they do use your Gemini quota).
+- **Storage.** Voiceovers and uploaded audio are saved to the Media Library as audio items. Nothing is kept on the API server after an export, except the MP4 itself when the Media Library runs in local mode.
+- **Music.** Users can upload their own audio. Admins add shared tracks in **Admin > Music**. Every admin track needs a title, a licence name and a ticked "allows commercial and social media use" box. Only add music you hold a licence for. Luma never downloads music from YouTube or other sites.
+- **Subtitles.** "From script" timing is estimated from word counts. "From speech" uses Groq Whisper on a voiceover or video and gives real timings. Users can edit text, timing and style, and download an SRT file.
+- **Fonts.** Subtitles use Windows fonts (Segoe UI, Georgia, and Nirmala UI for Indian scripts). On Linux this needs the same font fix as captions (section 2).
+- **Free tiers.** Google and Groq free tiers may use submitted data to improve their products. Use paid tiers if users' scripts or audio are private.
+
+**Not verified live:** no real Gemini TTS or Groq Whisper call has been made. The tests and the browser check used a local fake. Before launch, set both keys, generate a voiceover in two languages, transcribe it, export a Reel with voiceover, music and subtitles, and check the credit charges.
+
 ---
 
 ## 4. Production checklist
@@ -261,6 +289,7 @@ How it works:
 - [ ] Users have been told to reconnect their Facebook Pages once, for Page insights.
 - [ ] Users have been told they need to sign in again once.
 - [ ] If AI images are offered: a billed Gemini image key is set, one test image per ratio was generated, and the credit charge was checked.
+- [ ] If Reel audio is offered: TTS and speech-to-text keys are set, a live voiceover, a transcription and an export with sound were tested, and every Admin > Music track has a real licence.
 
 ## 5. What has and has not been verified
 
@@ -275,3 +304,5 @@ How it works:
 | Meta and Shopify | Partial | Follow their setup docs and test with your own app |
 | Social analytics (Instagram, Facebook insights) | Fake Meta API, plus a browser check against a local fake | **No** |
 | AI Image Studio (Gemini images) | Fake image API (33 tests), plus a browser check against a local fake | **No** |
+| Reel audio (Gemini TTS, Groq Whisper) | Fake audio APIs (27 tests), plus a browser check against a local fake | **No** |
+| Reel audio mixing and burned subtitles (FFmpeg) | Yes (on Windows), plus a browser export check | Not applicable |

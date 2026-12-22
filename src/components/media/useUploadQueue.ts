@@ -18,15 +18,18 @@ export interface UploadItem {
 const CONCURRENCY = 2;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
+const AUDIO_TYPES = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/aac', 'audio/ogg', 'audio/flac', 'audio/x-flac'];
+const AUDIO_EXTENSIONS = /\.(mp3|wav|m4a|aac|ogg|flac)$/i;
 
 /** A quick check in the browser so obviously wrong files fail at once. The server checks the bytes again. */
 export function precheck(file: File, status: MediaStatus | null): string | null {
   const isImage = IMAGE_TYPES.includes(file.type);
   const isVideo = VIDEO_TYPES.includes(file.type);
-  if (!isImage && !isVideo) return 'Only JPG, PNG, WebP, MP4, MOV and WebM files can be uploaded.';
+  const isAudio = AUDIO_TYPES.includes(file.type) || (!file.type && AUDIO_EXTENSIONS.test(file.name));
+  if (!isImage && !isVideo && !isAudio) return 'Only JPG, PNG, WebP, MP4, MOV, WebM, MP3, WAV, M4A, AAC, OGG and FLAC files can be uploaded.';
   if (status) {
-    const maxMb = isImage ? status.maxImageMb : status.maxVideoMb;
-    if (file.size > maxMb * 1024 * 1024) return `${isImage ? 'Images' : 'Videos'} can be at most ${maxMb} MB.`;
+    const maxMb = isImage ? status.maxImageMb : isVideo ? status.maxVideoMb : status.maxAudioMb ?? 25;
+    if (file.size > maxMb * 1024 * 1024) return `${isImage ? 'Images' : isVideo ? 'Videos' : 'Audio files'} can be at most ${maxMb} MB.`;
   }
   return null;
 }

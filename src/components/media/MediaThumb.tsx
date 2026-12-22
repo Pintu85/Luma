@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Film, ImageOff, Palette, Sparkles } from 'lucide-react';
+import { AudioLines, Film, ImageOff, Mic, Palette, Sparkles } from 'lucide-react';
 import type { MediaAsset } from '@/services/mediaLibraryApi';
 import { cn } from '@/lib/utils';
+
+const formatSeconds = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 /** A small preview of a library file. Videos show their first frame; a missing link shows an icon. */
 export function MediaThumb({ asset, className, onExpired }: { asset: MediaAsset; className?: string; onExpired?: () => void }) {
@@ -14,7 +16,12 @@ export function MediaThumb({ asset, className, onExpired }: { asset: MediaAsset;
 
   return (
     <div className={cn('relative overflow-hidden bg-surface2', className)}>
-      {!url || failed ? (
+      {asset.mediaType === 'audio' ? (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-brand-500/15 to-fuchsia-500/10 text-brand-600 dark:text-brand-300">
+          {asset.kind === 'voiceover' ? <Mic className="h-6 w-6" aria-hidden="true" /> : <AudioLines className="h-6 w-6" aria-hidden="true" />}
+          {asset.durationSeconds ? <span className="text-[10px] font-bold">{formatSeconds(asset.durationSeconds)}</span> : null}
+        </div>
+      ) : !url || failed ? (
         <div className="flex h-full w-full items-center justify-center text-muted">
           <ImageOff className="h-6 w-6" aria-hidden="true" />
         </div>

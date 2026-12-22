@@ -1,7 +1,7 @@
 import { API_BASE_URL, ApiError, apiRequest, refreshToken } from '@/services/apiClient';
 import { readApiSession } from '@/services/authService';
 
-export type MediaKind = 'image' | 'video' | 'design' | 'reel';
+export type MediaKind = 'image' | 'video' | 'design' | 'reel' | 'audio' | 'voiceover';
 export type MediaSource = 'upload' | 'ai_generated' | 'creative_studio' | 'reel_export';
 export type MediaSort = 'newest' | 'oldest' | 'largest' | 'smallest' | 'name';
 
@@ -12,7 +12,7 @@ export interface MediaAsset {
   contentType: string;
   fileExtension: string;
   sizeBytes: number;
-  mediaType: 'image' | 'video';
+  mediaType: 'image' | 'video' | 'audio';
   kind: MediaKind;
   source: MediaSource;
   businessId: string | null;
@@ -26,6 +26,8 @@ export interface MediaAsset {
   /** A short-lived signed link for showing the file. */
   previewUrl: string | null;
   previewExpiresAtUtc: string | null;
+  /** Length of audio and video files, read by the server (null when unknown). */
+  durationSeconds?: number | null;
 }
 
 export interface MediaUsage {
@@ -53,6 +55,7 @@ export interface MediaStatus {
   problem: string | null;
   maxImageMb: number;
   maxVideoMb: number;
+  maxAudioMb?: number;
 }
 
 export interface StorageUsage {
@@ -84,6 +87,8 @@ export const KIND_LABELS: Record<MediaKind, string> = {
   video: 'Video',
   design: 'Design',
   reel: 'Reel',
+  audio: 'Audio',
+  voiceover: 'Voiceover',
 };
 
 export const SOURCE_LABELS: Record<MediaSource, string> = {
@@ -94,7 +99,8 @@ export const SOURCE_LABELS: Record<MediaSource, string> = {
 };
 
 /** Types the server accepts. It checks the bytes again; this only gives a quick answer in the browser. */
-export const ACCEPTED_MEDIA = 'image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm';
+export const ACCEPTED_MEDIA =
+  'image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/flac,.mp3,.wav,.m4a,.aac,.ogg,.flac';
 
 /** A reference Reel export understands: the server resolves it to the user's own library file. */
 export const assetRef = (id: string) => `asset:${id}`;

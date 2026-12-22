@@ -24,6 +24,7 @@ import { FacebookManager } from '@/pages/FacebookManager';
 import { Library } from '@/pages/Library';
 import { MediaLibrary } from '@/pages/MediaLibrary';
 import { AdminMedia } from '@/pages/admin/AdminMedia';
+import { AdminMusic } from '@/pages/admin/AdminMusic';
 import { AdminAnalytics } from '@/pages/admin/AdminAnalytics';
 import { Analytics } from '@/pages/Analytics';
 import { Login } from '@/pages/Login';
@@ -104,6 +105,7 @@ export default function App() {
           <Route path="integrations" element={<AdminIntegrations />} />
           <Route path="billing" element={<AdminBilling />} />
           <Route path="media" element={<AdminMedia />} />
+          <Route path="music" element={<AdminMusic />} />
           <Route path="analytics" element={<AdminAnalytics />} />
         </Route>
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

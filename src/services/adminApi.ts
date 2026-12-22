@@ -369,3 +369,54 @@ export interface AdminAnalyticsHealth {
 export function fetchAdminAnalyticsHealth(): Promise<AdminAnalyticsHealth> {
   return adminRequest<AdminAnalyticsHealth>('/api/admin/analytics/health');
 }
+
+// ------------------------------------------------------------------ licensed music library
+
+export interface MusicTrackAdmin {
+  id: string;
+  title: string;
+  artist: string;
+  mood: string;
+  durationSeconds: number | null;
+  sizeBytes: number;
+  contentType: string;
+  licenseName: string;
+  licenseUrl: string;
+  sourceUrl: string;
+  attribution: string;
+  allowsCommercialUse: boolean;
+  isActive: boolean;
+  createdAtUtc: string;
+}
+
+export interface MusicLibraryAdmin {
+  tracks: MusicTrackAdmin[];
+  storageAvailable: boolean;
+  maxMb: number;
+}
+
+export interface NewMusicTrackInput {
+  title: string;
+  artist: string;
+  mood: string;
+  licenseName: string;
+  licenseUrl: string;
+  sourceUrl: string;
+  attribution: string;
+  allowsCommercialUse: boolean;
+}
+
+export const fetchMusicTracks = () => adminRequest<MusicLibraryAdmin>('/api/admin/music');
+
+/** Adds a track. The licence fields are required by the server; the file is checked by its bytes. */
+export function uploadMusicTrack(file: File, input: NewMusicTrackInput): Promise<MusicTrackAdmin> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  for (const [key, value] of Object.entries(input)) form.append(key, String(value));
+  return adminRequest<MusicTrackAdmin>('/api/admin/music', { method: 'POST', body: form });
+}
+
+export const updateMusicTrack = (id: string, changes: Partial<Omit<MusicTrackAdmin, 'id' | 'sizeBytes' | 'contentType' | 'durationSeconds' | 'createdAtUtc'>>) =>
+  adminRequest<MusicTrackAdmin>(`/api/admin/music/${encodeURIComponent(id)}`, { method: 'PUT', body: changes });
+
+export const deleteMusicTrack = (id: string) => adminRequest<void>(`/api/admin/music/${encodeURIComponent(id)}`, { method: 'DELETE' });

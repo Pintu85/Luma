@@ -117,11 +117,15 @@ function OverviewTab() {
   );
 }
 
+function formatStorageMb(mb: number): string {
+  return mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${mb} MB`;
+}
+
 // ------------------------------------------------------------------ plans
 
 const emptyPlan: AdminPlanInput = {
   code: '', name: '', description: '', isActive: false, sortOrder: 10, monthlyPrice: null, yearlyPrice: null,
-  monthlyCredits: 100, maxBusinesses: 1, maxSocialAccounts: 2, features: [], highlights: [],
+  monthlyCredits: 100, maxBusinesses: 1, maxSocialAccounts: 2, storageLimitMb: 10240, features: [], highlights: [],
 };
 
 function PlansTab() {
@@ -154,7 +158,8 @@ function PlansTab() {
     input: {
       code: plan.code, name: plan.name, description: plan.description, isActive: plan.isActive, sortOrder: plan.sortOrder,
       monthlyPrice: plan.monthlyPrice, yearlyPrice: plan.yearlyPrice, monthlyCredits: plan.monthlyCredits,
-      maxBusinesses: plan.maxBusinesses, maxSocialAccounts: plan.maxSocialAccounts, features: plan.features, highlights: plan.highlights,
+      maxBusinesses: plan.maxBusinesses, maxSocialAccounts: plan.maxSocialAccounts, storageLimitMb: plan.storageLimitMb ?? 0,
+      features: plan.features, highlights: plan.highlights,
     },
   });
 
@@ -178,7 +183,7 @@ function PlansTab() {
                   <td className="px-4 py-3">{plan.isFree ? '—' : formatMoney(plan.monthlyPrice, plan.currency)}</td>
                   <td className="px-4 py-3">{plan.isFree ? '—' : formatMoney(plan.yearlyPrice, plan.currency)}</td>
                   <td className="px-4 py-3">{plan.monthlyCredits}</td>
-                  <td className="px-4 py-3 text-xs">{plan.maxBusinesses} businesses · {plan.maxSocialAccounts} social</td>
+                  <td className="px-4 py-3 text-xs">{plan.maxBusinesses} businesses · {plan.maxSocialAccounts} social · {plan.storageLimitMb ? formatStorageMb(plan.storageLimitMb) : 'unlimited'} storage</td>
                   <td className="px-4 py-3">{subscribers}</td>
                   <td className="px-4 py-3 text-right"><Button size="sm" variant="ghost" onClick={() => edit(plan)}><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Edit</Button></td>
                 </tr>
@@ -229,6 +234,7 @@ function PlanEditor({ state, features, currency, onClose, onSaved }: {
       isActive: state.isFree ? true : form.isActive, sortOrder: Number(form.sortOrder) || 0,
       monthlyPrice, yearlyPrice, monthlyCredits: Number(form.monthlyCredits) || 0,
       maxBusinesses: Number(form.maxBusinesses) || 0, maxSocialAccounts: Number(form.maxSocialAccounts) || 0,
+      storageLimitMb: Math.max(0, Math.round(Number(form.storageLimitMb) || 0)),
       features: form.features, highlights: form.highlightsText.split('\n').map((h) => h.trim()).filter(Boolean),
     };
     setSaving(true);
@@ -267,6 +273,8 @@ function PlanEditor({ state, features, currency, onClose, onSaved }: {
         <label className="label">Sort order<input className="input mt-1 w-full" type="number" value={form.sortOrder} onChange={(e) => set('sortOrder', Number(e.target.value))} /></label>
         <label className="label">Max businesses<input className="input mt-1 w-full" type="number" min={0} value={form.maxBusinesses} onChange={(e) => set('maxBusinesses', Number(e.target.value))} /></label>
         <label className="label">Max social accounts<input className="input mt-1 w-full" type="number" min={0} value={form.maxSocialAccounts} onChange={(e) => set('maxSocialAccounts', Number(e.target.value))} /></label>
+        <label className="label">Media storage (MB, 0 = no limit)<input className="input mt-1 w-full" type="number" min={0} step={256} value={form.storageLimitMb} onChange={(e) => set('storageLimitMb', Number(e.target.value))} />
+          <span className="help mt-1 block">{form.storageLimitMb ? formatStorageMb(Number(form.storageLimitMb)) : 'No limit'}. Checked by the server on every upload.</span></label>
         <fieldset className="sm:col-span-2">
           <legend className="label">Features</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">

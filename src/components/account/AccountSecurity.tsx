@@ -216,6 +216,7 @@ export function AccountSecurity() {
             <p className="font-semibold">Deleted straight away</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">
               <li>Your businesses, products, posts, Reels and scheduled content.</li>
+              <li>Every file in your Media Library.</li>
               <li>Connections to Instagram, Facebook and Shopify, and their access tokens in Luma.</li>
               <li>Your profile, sign-in details and every signed-in device.</li>
               <li>Any remaining credits.</li>
@@ -223,7 +224,7 @@ export function AccountSecurity() {
             <p className="mt-3 font-semibold">Cancelled</p>
             <p className="text-muted">An active paid plan is cancelled with Razorpay immediately. The rest of the paid period is not refunded.</p>
             <p className="mt-3 font-semibold">Kept</p>
-            <p className="text-muted">Payment, subscription, credit and security records, without your name or email, as required for accounting and fraud prevention. Uploaded images may stay in storage until it is cleaned up.</p>
+            <p className="text-muted">Payment, subscription, credit and security records, without your name or email, as required for accounting and fraud prevention. Images uploaded outside the Media Library (logos, product photos, older clips) may stay in storage until it is cleaned up.</p>
           </div>
           <div>
             <label htmlFor="del-password" className="label">Your password</label>

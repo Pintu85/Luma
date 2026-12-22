@@ -151,6 +151,8 @@ export interface ReelMedia {
   kind: 'image' | 'video';
   /** Compressed data URL for uploaded images, or a local sample asset path. */
   src: string | null;
+  /** Set when the item came from the Media Library; export then uses the library file. */
+  assetId?: string;
 }
 
 export interface Reel {

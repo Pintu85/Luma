@@ -6,6 +6,7 @@ import {
   CreditCard,
   Film,
   FolderOpen,
+  Images,
   LayoutDashboard,
   MessageSquare,
   Palette,
@@ -72,6 +73,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Content',
     items: [
       { to: '/library', label: 'Content Library', icon: FolderOpen, keywords: 'drafts posts reels search manage' },
+      { to: '/media', label: 'Media Library', icon: Images, keywords: 'media images videos uploads files designs storage assets' },
       { to: '/calendar', label: 'Social Media Calendar', icon: CalendarDays, keywords: 'schedule month week events' },
       { to: '/instagram', label: 'Instagram Manager', icon: InstagramGlyph, keywords: 'account followers insights analytics' },
       { to: '/facebook', label: 'Facebook Manager', icon: FacebookGlyph, keywords: 'facebook page posts scheduled published' },

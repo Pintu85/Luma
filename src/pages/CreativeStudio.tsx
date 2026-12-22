@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  Download, Image as ImageIcon, Loader2, Move, Palette as PaletteIcon, RotateCcw, Scissors, Sparkles, Type, Wand2,
+  BookmarkPlus, Download, FolderOpen, Image as ImageIcon, Loader2, Move, Palette as PaletteIcon, RotateCcw, Scissors, Sparkles, Type, Wand2,
 } from 'lucide-react';
+import { MediaPicker } from '@/components/media/MediaPicker';
+import { fetchMediaBlob, getMedia, uploadMedia } from '@/services/mediaLibraryApi';
+import type { MediaAsset } from '@/services/mediaLibraryApi';
+import { removeBackgroundToLibrary } from '@/services/backgroundRemovalApi';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
@@ -18,7 +23,7 @@ import { brandPalette, PRESET_PALETTES } from '@/lib/creative/palettes';
 import type { Palette } from '@/lib/creative/palettes';
 import { drawCreative, FONT_PAIRS, FORMATS, loadCreativeFonts, TEMPLATES, templateById } from '@/lib/creative/render';
 import type { FormatId, Shape, Spec } from '@/lib/creative/render';
-import { cn } from '@/lib/utils';
+import { cn, readImageAsDataUrl } from '@/lib/utils';
 import type { Product } from '@/types';
 
 type Tab = 'content' | 'style' | 'photo';
@@ -32,6 +37,42 @@ const SHAPES: Array<{ id: Shape; label: string }> = [
 ];
 
 const CTA_IDEAS = ['Shop now', 'Order today', 'Book now', 'Learn more', 'Get yours'];
+
+/** Where the design's photo came from, so a saved design can load it again. */
+type PhotoRef =
+  | { type: 'asset'; assetId: string }
+  | { type: 'product'; productId: string; url: string }
+  | { type: 'url'; url: string }
+  | { type: 'file' };
+
+/** The settings kept with a design saved to the Media Library. Version it so old saves keep loading. */
+interface SavedDesign {
+  version: 1;
+  templateId: string;
+  formatId: FormatId;
+  paletteId: string;
+  fontId: string;
+  shape: Shape;
+  showLogo: boolean;
+  shadow: boolean;
+  headline: string;
+  subline: string;
+  price: string;
+  oldPrice: string;
+  badge: string;
+  cta: string;
+  zoom: number;
+  dx: number;
+  dy: number;
+  useCutout: boolean;
+  photo: PhotoRef | null;
+  cutoutAssetId: string | null;
+}
+
+async function assetDataUrl(assetId: string): Promise<string> {
+  const blob = await fetchMediaBlob(assetId);
+  return readImageAsDataUrl(new File([blob], 'photo', { type: blob.type || 'image/jpeg' }), 1200, 0.86);
+}
 
 function toImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -153,6 +194,13 @@ export function CreativeStudio() {
   const [dx, setDx] = useState(0);
   const [dy, setDy] = useState(0);
   const [fontsReady, setFontsReady] = useState(false);
+  const [photoRef, setPhotoRef] = useState<PhotoRef | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [cutoutAssetId, setCutoutAssetId] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [savingDesign, setSavingDesign] = useState(false);
+  const [openedDesign, setOpenedDesign] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
 
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -195,7 +243,10 @@ export function CreativeStudio() {
     return () => { cancelled = true; };
   }, [activeSrc]);
 
-  const loadPhoto = useCallback(async (url: string) => {
+  const loadPhoto = useCallback(async (url: string, ref: PhotoRef | null = url ? { type: 'url', url } : null) => {
+    setPhotoRef(ref);
+    if (ref?.type !== 'file') setPhotoFile(null);
+    setCutoutAssetId(null);
     setCutoutSrc('');
     setDx(0); setDy(0); setZoom(1);
     setError('');
@@ -218,14 +269,30 @@ export function CreativeStudio() {
     setPrice(formatProductPrice(selected.price, selected.currency));
     const blurb = selected.description?.trim().split(/(?<=[.!?])\s/)[0] ?? '';
     if (blurb) setSubline(blurb.slice(0, 90));
-    void loadPhoto(selected.imageUrl);
+    void loadPhoto(selected.imageUrl, selected.imageUrl ? { type: 'product', productId: selected.id, url: selected.imageUrl } : null);
   };
 
   const handleUpload = (file: File | undefined) => {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => void loadPhoto(String(reader.result));
+    reader.onload = () => { void loadPhoto(String(reader.result), { type: 'file' }); setPhotoFile(file); };
     reader.readAsDataURL(file);
+  };
+
+  /** A photo picked from the Media Library: read through the API so the canvas can export it. */
+  const pickLibraryPhoto = async (asset: MediaAsset) => {
+    setCutoutSrc(''); setCutoutAssetId(null); setPhotoFile(null);
+    setDx(0); setDy(0); setZoom(1);
+    setError('');
+    setPhotoLoading(true);
+    try {
+      setPhotoSrc(await assetDataUrl(asset.id));
+      setPhotoRef({ type: 'asset', assetId: asset.id });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That photo could not be loaded.');
+    } finally {
+      setPhotoLoading(false);
+    }
   };
 
   const cutOut = async () => {
@@ -234,7 +301,17 @@ export function CreativeStudio() {
     setError('');
     try {
       const blob = await (await fetch(photoSrc)).blob();
-      const url = await removeBackground(new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }));
+      const file = new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
+      let url: string;
+      if (apiMode) {
+        // The cut-out is also kept in the Media Library as an AI-generated image.
+        const result = await removeBackgroundToLibrary(file, business?.id);
+        url = result.url;
+        setCutoutAssetId(result.assetId);
+        if (result.libraryMessage) toast(result.libraryMessage, 'info');
+      } else {
+        url = await removeBackground(file);
+      }
       const absolute = url.startsWith('/') ? `${API_BASE_URL}${url}` : url;
       setCutoutSrc(await loadProductPhotoDataUrl(absolute));
       setUseCutout(true);
@@ -303,14 +380,107 @@ export function CreativeStudio() {
   };
   const onUp = () => { drag.current = null; };
 
-  /* ---- export ---- */
-  const download = (type: 'png' | 'jpg') => {
+  /* ---- saved designs ---- */
+  // Reopen a design saved to the Media Library (?design={id}). The id stays in the URL: the page can be
+  // mounted more than once (StrictMode, page transitions), and each mount must still see it. Only the
+  // mount that is still on screen applies the result.
+  const designParam = searchParams.get('design');
+  useEffect(() => {
+    if (!designParam || !apiMode || designParam === openedDesign) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const detail = await getMedia(designParam);
+        if (!detail.designJson) throw new Error('This file has no saved design settings, so it can only be used as an image.');
+        const d = JSON.parse(detail.designJson) as Partial<SavedDesign>;
+        if (cancelled) return;
+        if (d.templateId && TEMPLATES.some((t) => t.id === d.templateId)) setTemplateId(d.templateId);
+        if (d.formatId && FORMATS.some((f) => f.id === d.formatId)) setFormatId(d.formatId);
+        if (d.paletteId) setPaletteId(d.paletteId);
+        if (d.fontId) setFontId(d.fontId);
+        if (d.shape) setShape(d.shape);
+        if (typeof d.showLogo === 'boolean') setShowLogo(d.showLogo);
+        if (typeof d.shadow === 'boolean') setShadow(d.shadow);
+        setHeadline(d.headline ?? ''); setSubline(d.subline ?? ''); setPrice(d.price ?? ''); setOldPrice(d.oldPrice ?? '');
+        setBadge(d.badge ?? ''); setCta(d.cta ?? '');
+        const photo = d.photo ?? null;
+        if (photo?.type === 'asset') await pickLibraryPhoto({ id: photo.assetId } as MediaAsset);
+        else if (photo?.type === 'product' || photo?.type === 'url') await loadPhoto(photo.url, photo);
+        else await loadPhoto('');
+        if (cancelled) return;
+        if (d.cutoutAssetId) {
+          try {
+            const cut = await assetDataUrl(d.cutoutAssetId);
+            if (cancelled) return;
+            setCutoutSrc(cut);
+            setCutoutAssetId(d.cutoutAssetId);
+          } catch {
+            toast('The saved cut-out is no longer in your Media Library; the original photo is used.', 'info');
+          }
+        }
+        setUseCutout(d.useCutout ?? true);
+        setZoom(d.zoom ?? 1); setDx(d.dx ?? 0); setDy(d.dy ?? 0);
+        setOpenedDesign(designParam);
+        toast(`Opened “${detail.asset.fileName}”.`, 'success');
+      } catch (err) {
+        if (!cancelled) toast(err instanceof Error ? err.message : 'That design could not be opened.', 'error');
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [designParam, apiMode]);
+
+  const renderFull = (): HTMLCanvasElement | null => {
     const off = document.createElement('canvas');
     off.width = spec.w;
     off.height = spec.h;
     const ctx = off.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return null;
     drawCreative(ctx, template, { ...spec, placeholder: false });
+    return off;
+  };
+
+  const saveToLibrary = async () => {
+    if (savingDesign) return;
+    const off = renderFull();
+    if (!off) { toast('Could not render the design.', 'error'); return; }
+    setSavingDesign(true);
+    try {
+      // A photo uploaded from this computer is kept in the library too, so the design can be reopened with it.
+      let ref = photoRef;
+      if (ref?.type === 'file' && photoFile) {
+        const uploaded = await uploadMedia(photoFile, photoFile.name, { businessId: business?.id });
+        ref = { type: 'asset', assetId: uploaded.asset.id };
+        setPhotoRef(ref);
+        setPhotoFile(null);
+      }
+      const design: SavedDesign = {
+        version: 1, templateId, formatId, paletteId, fontId, shape, showLogo, shadow,
+        headline, subline, price, oldPrice, badge, cta, zoom, dx, dy, useCutout,
+        photo: ref?.type === 'file' ? null : ref,
+        cutoutAssetId: cutoutSrc ? cutoutAssetId : null,
+      };
+      const blob = await new Promise<Blob | null>((resolve) => off.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Could not export the image.');
+      const name = (headline.trim() || template.label).slice(0, 80);
+      await uploadMedia(blob, `${name}.png`, {
+        source: 'creative_studio',
+        businessId: business?.id,
+        designJson: JSON.stringify(design),
+        photoAssetId: ref?.type === 'asset' ? ref.assetId : undefined,
+      });
+      toast('Design saved to your Media Library. You can reopen it from there to edit.', 'success');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The design could not be saved.', 'error');
+    } finally {
+      setSavingDesign(false);
+    }
+  };
+
+  /* ---- export ---- */
+  const download = (type: 'png' | 'jpg') => {
+    const off = renderFull();
+    if (!off) return;
     const slug = (business?.name ?? 'luma').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     off.toBlob((blob) => {
       if (!blob) { toast('Could not export the image.', 'error'); return; }
@@ -485,6 +655,11 @@ export function CreativeStudio() {
                   <Button variant="secondary" size="md" onClick={() => setStockOpen(true)}>
                     <Sparkles className="h-4 w-4" aria-hidden="true" />Stock photos
                   </Button>
+                  {apiMode && (
+                    <Button variant="secondary" size="md" className="col-span-2" onClick={() => setLibraryOpen(true)}>
+                      <FolderOpen className="h-4 w-4" aria-hidden="true" />Media Library
+                    </Button>
+                  )}
                 </div>
 
                 <div className="rounded-xl border border-line p-3.5">
@@ -543,6 +718,11 @@ export function CreativeStudio() {
                 ))}
               </div>
               <div className="flex gap-2">
+                {apiMode && (
+                  <Button variant="secondary" size="sm" onClick={() => void saveToLibrary()} loading={savingDesign}>
+                    <BookmarkPlus className="h-4 w-4" aria-hidden="true" />Save to library
+                  </Button>
+                )}
                 <Button variant="secondary" size="sm" onClick={() => download('jpg')}>JPG</Button>
                 <Button size="sm" onClick={() => download('png')}>
                   <Download className="h-4 w-4" aria-hidden="true" />Download PNG
@@ -591,6 +771,16 @@ export function CreativeStudio() {
         initialQuery={business?.category || 'product studio'}
         onSelect={(item) => void loadPhoto(item.url)}
       />
+      {apiMode && (
+        <MediaPicker
+          open={libraryOpen}
+          onClose={() => setLibraryOpen(false)}
+          kinds={['image', 'design']}
+          title="Choose a photo from your Media Library"
+          businessId={business?.id}
+          onPick={(asset) => void pickLibraryPhoto(asset)}
+        />
+      )}
     </div>
   );
 }

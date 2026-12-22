@@ -338,3 +338,34 @@ export const fetchAdminMediaUserFiles = (userId: string) =>
 
 export const fetchAdminLargeMedia = (minMb?: number) =>
   adminRequest<AdminLargeFile[]>(`/api/admin/media/large${minMb ? `?minMb=${minMb}` : ''}`);
+
+// ---------------------------------------------------------------- Social analytics health
+
+export interface AdminAnalyticsAccount {
+  platform: 'instagram' | 'facebook';
+  businessName: string;
+  ownerEmail: string;
+  connectionStatus: 'connected' | 'needs_reconnect' | 'disconnected';
+  lastSuccessAtUtc: string | null;
+  lastErrorCode: string | null;
+  lastErrorAtUtc: string | null;
+  consecutiveFailures: number;
+  totalFailures: number;
+}
+
+export interface AdminAnalyticsHealth {
+  instagramConnected: number;
+  instagramNeedsReconnect: number;
+  facebookConnected: number;
+  facebookNeedsReconnect: number;
+  lastSuccessAtUtc: string | null;
+  accountsFailing: number;
+  totalFailures: number;
+  errors: Array<{ code: string; accounts: number }>;
+  accounts: AdminAnalyticsAccount[];
+}
+
+/** Connection and sync health only: no metric values, captions or tokens. */
+export function fetchAdminAnalyticsHealth(): Promise<AdminAnalyticsHealth> {
+  return adminRequest<AdminAnalyticsHealth>('/api/admin/analytics/health');
+}

@@ -75,6 +75,7 @@ Notes:
   - `AddPaymentOrders`, `AddSubscriptions`: billing.
   - `AddAccountManagement`: email verification, refresh tokens, lockout, account deletion.
   - `AddMediaLibrary`: media assets and usage. It also sets plan storage limits: free plans 500 MB, paid plans 10 GB, but only where the limit is still unset.
+  - `AddSocialAnalytics`: daily analytics snapshots and sync health per connected account.
 - All of these are additive. None of them drop data.
 
 ### 3.3 AI content (Gemini / Groq) (**Optional**, but the main feature)
@@ -183,6 +184,37 @@ Notes:
 - **Keep the API running.** On a host that sleeps idle apps, these jobs stop too.
 - If you run more than one API instance, check for double publishing before you scale out.
 
+### 3.13 Social media analytics (**needs Meta**, section 3.5)
+
+The Analytics page (`/analytics`) and the admin **Social health** page read Meta insights with the tokens Luma already stores. There are no new env vars.
+
+Meta permissions:
+
+| Permission | Used for | Status |
+|---|---|---|
+| `instagram_basic`, `instagram_manage_insights`, `pages_read_engagement` | Instagram account and post insights | Already requested by the Instagram connect flow |
+| `read_insights` | Facebook Page insights | **New**: added to the Facebook Page connect flow |
+| `pages_read_engagement` | Facebook post reactions, comments, shares | Already requested |
+
+What you need to do:
+1. In your Meta app, make sure `read_insights` and `instagram_manage_insights` are added. For accounts you don't own or manage, they need **Advanced Access, which requires Meta App Review**. Follow **[docs/META_FACEBOOK_SETUP.md](docs/META_FACEBOOK_SETUP.md)** for the review steps.
+2. **Users must reconnect their Facebook Pages once** so Meta grants `read_insights`. Until they do, Meta returns empty Page insights, and Analytics shows "No insights from Meta" with a Reconnect link.
+3. Optional: change the cache settings in `appsettings.json` under `Analytics`:
+
+   | Setting | Default | Meaning |
+   |---|---|---|
+   | `CacheMinutes` | 30 | How long results are reused before Meta is asked again |
+   | `StaleCacheHours` | 24 | How long the last good result is kept, shown as stale when Meta fails |
+   | `MinRefreshSeconds` | 60 | A manual Refresh sooner than this returns the saved result |
+   | `MaxContentPerAccount` | 50 | Most recent posts checked per account and range |
+
+Meta's limits that you will see in the app:
+- Instagram keeps account metrics for 90 days. Daily new followers cover the last 30 days only and need 100+ followers. Older days appear only if Luma stored them earlier as snapshots.
+- Facebook Page Insights keep 2 years of data and need a Page with 100+ likes.
+- Meta removed `impressions` (Instagram) and `page_impressions`/`page_fans` (Facebook). Luma uses the replacement metrics (`views`, `page_media_view`, `page_follows`).
+
+**Not verified live:** the tests use a fake Meta API. With a real account, check that the numbers on `/analytics` match Instagram's and Facebook's own insights screens.
+
 ---
 
 ## 4. Production checklist
@@ -197,6 +229,8 @@ Notes:
 - [ ] FFmpeg is installed, and Reel fonts are fixed if the server runs Linux.
 - [ ] Python and rembg are installed if you want background removal.
 - [ ] Forwarded headers are configured if the API runs behind a proxy, so rate limits see real client IPs.
+- [ ] The Meta app has `read_insights` and `instagram_manage_insights`, with App Review done if others' accounts will use it.
+- [ ] Users have been told to reconnect their Facebook Pages once, for Page insights.
 - [ ] Users have been told they need to sign in again once.
 
 ## 5. What has and has not been verified
@@ -210,3 +244,4 @@ Notes:
 | Media Library in local mode | Yes, plus a browser check | Not applicable |
 | Reel export with FFmpeg | Yes (on Windows) | Not applicable |
 | Meta and Shopify | Partial | Follow their setup docs and test with your own app |
+| Social analytics (Instagram, Facebook insights) | Fake Meta API, plus a browser check against a local fake | **No** |

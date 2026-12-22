@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Images,
   LayoutDashboard,
+  LineChart,
   MessageSquare,
   Palette,
   Package,
@@ -43,6 +44,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Workspace',
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, keywords: 'overview home stats' },
+      { to: '/analytics', label: 'Analytics', icon: LineChart, keywords: 'analytics insights reach engagement followers instagram facebook performance' },
       { to: '/business', label: 'My Business', icon: Store, keywords: 'profile brand logo colors' },
       { to: '/products', label: 'Products', icon: Package, keywords: 'catalogue catalog items prices images' },
       { to: '/billing', label: 'Billing & Email', icon: CreditCard, keywords: 'billing payment email resend razorpay credits' },

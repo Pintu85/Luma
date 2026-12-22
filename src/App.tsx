@@ -16,6 +16,7 @@ import { AdminIntegrations } from '@/pages/admin/AdminIntegrations';
 import { AdminBilling } from '@/pages/admin/AdminBilling';
 import { Billing } from '@/pages/Billing';
 import { CreativeStudio } from '@/pages/CreativeStudio';
+import { AiImageStudio } from '@/pages/AiImageStudio';
 import { CalendarPage } from '@/pages/Calendar';
 import { Dashboard } from '@/pages/Dashboard';
 import { InstagramManager } from '@/pages/InstagramManager';
@@ -117,6 +118,7 @@ export default function App() {
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/billing" element={<Billing />} />
           <Route path="/creatives" element={<CreativeStudio />} />
+          <Route path="/image-studio" element={<AiImageStudio />} />
           <Route path="/instagram" element={<InstagramManager />} />
           <Route path="/facebook" element={<FacebookManager />} />
           <Route path="/social-accounts" element={<SocialAccounts />} />

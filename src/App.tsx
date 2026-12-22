@@ -21,6 +21,8 @@ import { Dashboard } from '@/pages/Dashboard';
 import { InstagramManager } from '@/pages/InstagramManager';
 import { FacebookManager } from '@/pages/FacebookManager';
 import { Library } from '@/pages/Library';
+import { MediaLibrary } from '@/pages/MediaLibrary';
+import { AdminMedia } from '@/pages/admin/AdminMedia';
 import { Login } from '@/pages/Login';
 import { PostCreator } from '@/pages/PostCreator';
 import { Products } from '@/pages/Products';
@@ -98,6 +100,7 @@ export default function App() {
           <Route path="users" element={<AdminUsers />} />
           <Route path="integrations" element={<AdminIntegrations />} />
           <Route path="billing" element={<AdminBilling />} />
+          <Route path="media" element={<AdminMedia />} />
         </Route>
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />
@@ -106,6 +109,7 @@ export default function App() {
           <Route path="/post-creator" element={<PostCreatorRoute />} />
           <Route path="/reel-creator" element={<ReelCreatorRoute />} />
           <Route path="/library" element={<Library />} />
+          <Route path="/media" element={<MediaLibrary />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/billing" element={<Billing />} />
           <Route path="/creatives" element={<CreativeStudio />} />

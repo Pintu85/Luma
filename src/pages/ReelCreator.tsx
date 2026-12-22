@@ -29,6 +29,7 @@ import {
   Volume2,
   Wand2,
   Zap,
+  FolderOpen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -63,6 +64,9 @@ import { DestinationPicker, type PublishDestinationSelection } from '@/component
 import { exportReelMp4, type ReelExportSceneInput } from '@/services/reelExportApi';
 import { MAX_VIDEO_UPLOAD_BYTES, uploadVideo } from '@/services/mediaApi';
 import { readApiSession } from '@/services/authService';
+import { MediaPicker } from '@/components/media/MediaPicker';
+import { assetRef, fetchMediaBlob } from '@/services/mediaLibraryApi';
+import type { MediaAsset } from '@/services/mediaLibraryApi';
 import { renderReelScene, renderReelSceneOverlay } from '@/lib/renderReelScene';
 import { useAppStore } from '@/store/useAppStore';
 import type { ContentStatus, OfferingRef, Reel, ReelDuration, ReelMedia, ReelScene, ReelStyle } from '@/types';
@@ -192,6 +196,8 @@ export function ReelCreator() {
   const [exporting, setExporting] = useState(false);
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   const mediaInputRef = useRef<HTMLInputElement>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [saveReelToLibrary, setSaveReelToLibrary] = useState(true);
 
   const business = businesses.find((item) => item.id === businessId) ?? businesses[0];
   const { playbooks, suggestedId, loading: playbooksLoading } = usePlaybooks(business?.id);
@@ -434,6 +440,35 @@ export function ReelCreator() {
     if (mediaInputRef.current) mediaInputRef.current.value = '';
   };
 
+  /** A file picked from the Media Library. Images are read through the API so they can be drawn into scenes. */
+  const addLibraryMedia = async (asset: MediaAsset) => {
+    if (media.length >= MAX_MEDIA) {
+      toast(`You can add up to ${MAX_MEDIA} clips and images to one Reel.`, 'info');
+      return;
+    }
+    try {
+      if (asset.mediaType === 'video') {
+        setMedia((previous) => [...previous, { id: uid('media'), name: asset.fileName, kind: 'video', src: asset.previewUrl, assetId: asset.id }]);
+      } else {
+        setMediaBusy(true);
+        const blob = await fetchMediaBlob(asset.id);
+        const src = await readImageAsDataUrl(new File([blob], asset.fileName, { type: blob.type || 'image/jpeg' }), 900, 0.76);
+        setMedia((previous) => [...previous, { id: uid('media'), name: asset.fileName, kind: 'image', src, assetId: asset.id }]);
+      }
+      toast(`${asset.fileName} added to your Reel.`, 'success');
+    } catch (error) {
+      toast(`${asset.fileName} could not be added: ${errorMessage(error)}`, 'error');
+    } finally {
+      setMediaBusy(false);
+    }
+  };
+
+  const exportOptions = () => ({ saveToLibrary: authMode === 'api' && saveReelToLibrary, businessId: business?.id ?? null });
+  const reportLibrary = (result: { assetId?: string | null; libraryMessage?: string | null }) => {
+    if (result.libraryMessage) toast(result.libraryMessage, 'info');
+    else if (result.assetId) toast('The MP4 was also saved to your Media Library.', 'success');
+  };
+
   const addQuickPhotos = (items: { name: string; src: string }[]) => {
     setMedia((previous) => [...previous, ...items.slice(0, Math.max(0, MAX_QUICK_PHOTOS - previous.length)).map((item) => ({ id: uid('media'), name: item.name, kind: 'image' as const, src: item.src }))]);
   };
@@ -574,7 +609,8 @@ export function ReelCreator() {
         setPublishing(true);
         try {
           const renderedScenes = await buildExportScenes();
-          const exported = await exportReelMp4(renderedScenes, title.trim() || 'Luma Reel', duration);
+          const exported = await exportReelMp4(renderedScenes, title.trim() || 'Luma Reel', duration, exportOptions());
+          reportLibrary(exported);
           videoUrl = exported.url.startsWith('http')
             ? exported.url
             : `${import.meta.env.VITE_API_URL ?? 'http://localhost:5066'}${exported.url}`;
@@ -675,7 +711,8 @@ export function ReelCreator() {
     setExporting(true);
     try {
       const renderedScenes = await buildExportScenes();
-      const result = await exportReelMp4(renderedScenes, title.trim() || 'Luma Reel', duration);
+      const result = await exportReelMp4(renderedScenes, title.trim() || 'Luma Reel', duration, exportOptions());
+      reportLibrary(result);
       const fullUrl = result.url.startsWith('http')
         ? result.url
         : `${import.meta.env.VITE_API_URL ?? 'http://localhost:5066'}${result.url}`;
@@ -723,7 +760,7 @@ export function ReelCreator() {
 
   const imageMedia = media.filter((item) => item.kind === 'image' && item.src);
   // Images and uploaded clips, in timeline order. Placeholder clips (no upload) are skipped.
-  const exportMedia = media.filter((item) => item.src && (item.kind === 'image' || /^https?:\/\//i.test(item.src)));
+  const exportMedia = media.filter((item) => (item.kind === 'video' && item.assetId) || (item.src && (item.kind === 'image' || /^https?:\/\//i.test(item.src))));
 
   /**
    * Scenes for the MP4 export. An image scene is drawn in the browser; a scene whose media is an
@@ -740,10 +777,11 @@ export function ReelCreator() {
           voiceover: scene.voiceover,
         };
         const item = exportMedia.length > 0 ? exportMedia[index % exportMedia.length] : null;
-        if (item?.kind === 'video' && item.src) {
+        if (item?.kind === 'video' && (item.assetId || item.src)) {
           return {
             ...base,
-            videoUrl: new URL(item.src).pathname,
+            // Library clips go by reference; the server checks they are the user's own files.
+            videoUrl: item.assetId ? assetRef(item.assetId) : new URL(item.src!).pathname,
             overlayUrl: renderReelSceneOverlay(scene, index, scenes.length, business),
             preRendered: true,
           };
@@ -1210,6 +1248,12 @@ export function ReelCreator() {
                         {mediaBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
                         {mediaBusy ? 'Processing…' : 'Upload images or clips'}
                       </label>
+                      {authMode === 'api' && (
+                        <Button variant="secondary" onClick={() => setLibraryOpen(true)} disabled={mediaBusy || media.length >= MAX_MEDIA}>
+                          <FolderOpen className="h-4 w-4" aria-hidden="true" />
+                          Media Library
+                        </Button>
+                      )}
                       <Button
                         variant="secondary"
                         onClick={() => setStockOpen(true)}
@@ -1381,6 +1425,12 @@ export function ReelCreator() {
                       <Button variant="ghost" onClick={() => setPreviewOpen(true)}><Eye className="h-4 w-4" aria-hidden="true" />Preview Reel</Button>
                       <Button variant="secondary" onClick={() => void handleExportMp4()} loading={exporting} disabled={exporting || scenes.length === 0}><Download className="h-4 w-4" aria-hidden="true" />Export MP4</Button>
                     </div>
+                    {authMode === 'api' && (
+                      <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-muted">
+                        <input type="checkbox" checked={saveReelToLibrary} onChange={(e) => setSaveReelToLibrary(e.target.checked)} className="h-4 w-4 accent-[#6d4aff]" />
+                        Also save exported MP4s to my Media Library
+                      </label>
+                    )}
                     {exportUrl && (
                       <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
                         <a href={exportUrl} target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 underline dark:text-emerald-300">Download exported MP4</a>
@@ -1473,6 +1523,16 @@ export function ReelCreator() {
 
       <ConfirmDialog open={resetOpen} onClose={() => setResetOpen(false)} onConfirm={resetAll} title="Start over with a new Reel?" description="This clears the current Reel from the editor. Items already saved in your Content Library stay there." confirmLabel="Start over" cancelLabel="Keep editing" />
 
+      {authMode === 'api' && (
+        <MediaPicker
+          open={libraryOpen}
+          onClose={() => setLibraryOpen(false)}
+          kinds={['video', 'image', 'design']}
+          title="Add a clip or image from your Media Library"
+          businessId={business?.id}
+          onPick={(asset) => void addLibraryMedia(asset)}
+        />
+      )}
       <StockPhotoPicker
         open={stockOpen}
         onClose={() => setStockOpen(false)}

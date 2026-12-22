@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -68,6 +68,10 @@ import { MediaPicker } from '@/components/media/MediaPicker';
 import { assetRef, fetchMediaBlob } from '@/services/mediaLibraryApi';
 import type { MediaAsset } from '@/services/mediaLibraryApi';
 import { renderReelScene, renderReelSceneOverlay } from '@/lib/renderReelScene';
+import { ReelAudioPanel } from '@/components/reel/ReelAudioPanel';
+import { ReelSubtitlePanel, type TranscriptionSource } from '@/components/reel/ReelSubtitlePanel';
+import { ReelAudioTimeline } from '@/components/reel/ReelAudioTimeline';
+import { buildExportAudio, defaultReelAudio, getReelAudioStatus, scriptFromScenes, type ReelAudioSettings, type ReelAudioStatus } from '@/services/reelAudioApi';
 import { useAppStore } from '@/store/useAppStore';
 import type { ContentStatus, OfferingRef, Reel, ReelDuration, ReelMedia, ReelScene, ReelStyle } from '@/types';
 
@@ -198,10 +202,29 @@ export function ReelCreator() {
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [saveReelToLibrary, setSaveReelToLibrary] = useState(true);
+  const [reelAudio, setReelAudioState] = useState<ReelAudioSettings>(defaultReelAudio);
+  const [audioStatus, setAudioStatus] = useState<ReelAudioStatus | null>(null);
+  const [audioStatusError, setAudioStatusError] = useState('');
+  const [playhead, setPlayhead] = useState<number | null>(null);
+  const [exportCredits, setExportCredits] = useState<string[]>([]);
 
   const business = businesses.find((item) => item.id === businessId) ?? businesses[0];
   const { playbooks, suggestedId, loading: playbooksLoading } = usePlaybooks(business?.id);
   const { offerings, loading: offeringsLoading } = useOfferings(business?.id);
+  // (Hooks: kept above the early return below.)
+  // A different sound means a different MP4: drop the earlier export so publishing renders it again.
+  const setReelAudio = useCallback((next: ReelAudioSettings) => {
+    setReelAudioState(next);
+    setExportUrl(null);
+  }, []);
+  const audioAvailable = authMode === 'api' && dataMode === 'real';
+  useEffect(() => {
+    if (step !== 3 || !audioAvailable || audioStatus) return;
+    getReelAudioStatus()
+      .then((s) => { setAudioStatus(s); setAudioStatusError(''); })
+      .catch((error) => setAudioStatusError(errorMessage(error) || 'Sound options could not be loaded.'));
+  }, [step, audioAvailable, audioStatus]);
+
   if (!business) {
     return <div className="card p-8 text-center text-sm text-muted">No business profile found. Create one in My Business.</div>;
   }
@@ -463,8 +486,13 @@ export function ReelCreator() {
     }
   };
 
-  const exportOptions = () => ({ saveToLibrary: authMode === 'api' && saveReelToLibrary, businessId: business?.id ?? null });
-  const reportLibrary = (result: { assetId?: string | null; libraryMessage?: string | null }) => {
+  const exportOptions = () => ({
+    saveToLibrary: authMode === 'api' && saveReelToLibrary,
+    businessId: business?.id ?? null,
+    audio: audioAvailable ? buildExportAudio(reelAudio, totalDuration, sceneClips.some(Boolean)) : undefined,
+  });
+  const reportLibrary = (result: { assetId?: string | null; libraryMessage?: string | null; credits?: string[] | null }) => {
+    setExportCredits(result.credits ?? []);
     if (result.libraryMessage) toast(result.libraryMessage, 'info');
     else if (result.assetId) toast('The MP4 was also saved to your Media Library.', 'success');
   };
@@ -761,15 +789,41 @@ export function ReelCreator() {
   const imageMedia = media.filter((item) => item.kind === 'image' && item.src);
   // Images and uploaded clips, in timeline order. Placeholder clips (no upload) are skipped.
   const exportMedia = media.filter((item) => (item.kind === 'video' && item.assetId) || (item.src && (item.kind === 'image' || /^https?:\/\//i.test(item.src))));
+  const sceneMedia = scenes.map((_, index) => (exportMedia.length > 0 ? exportMedia[index % exportMedia.length] : null));
+  const sceneClips = sceneMedia.map((item) => item?.kind === 'video' && Boolean(item.assetId || item.src));
+  // Files whose speech can be transcribed, with where their sound starts on the Reel.
+  const transcriptionSources: TranscriptionSource[] = [];
+  if (reelAudio.voiceover.item && reelAudio.voiceover.item.ref.startsWith('asset:'))
+    transcriptionSources.push({ assetId: reelAudio.voiceover.item.id, label: `Voiceover: ${reelAudio.voiceover.item.title}`, shift: reelAudio.voiceover.offset - reelAudio.voiceover.trimStart });
+  {
+    let start = 0;
+    scenes.forEach((scene, index) => {
+      const item = sceneMedia[index];
+      if (item?.kind === 'video' && item.assetId && !transcriptionSources.some((s) => s.assetId === item.assetId))
+        transcriptionSources.push({ assetId: item.assetId, label: `Clip in scene ${index + 1}: ${item.name}`, shift: start });
+      start += scene.duration;
+    });
+  }
+  const soundSummary = (() => {
+    const parts: string[] = [];
+    if (reelAudio.voiceover.enabled && reelAudio.voiceover.item) parts.push('voiceover');
+    if (reelAudio.music.enabled && reelAudio.music.item) parts.push('music');
+    if (reelAudio.keepClipAudio && sceneClips.some(Boolean)) parts.push('clip sound');
+    if (reelAudio.subtitles.enabled && reelAudio.subtitles.cues.length > 0) parts.push('subtitles');
+    return parts.length > 0 ? parts.join(', ') : 'Silent';
+  })();
 
   /**
    * Scenes for the MP4 export. An image scene is drawn in the browser; a scene whose media is an
    * uploaded clip sends the clip (by its path on the API) plus a transparent text layer, and the API
-   * draws the clip underneath. Clip audio is not used: Reel export has no audio yet.
+   * draws the clip underneath. Clip sound, voiceover, music and subtitles come from the audio block (exportOptions).
    */
-  const buildExportScenes = (): Promise<ReelExportSceneInput[]> =>
-    Promise.all(
-      scenes.map(async (scene, index) => {
+  const buildExportScenes = (): Promise<ReelExportSceneInput[]> => {
+    // Burned-in subtitles replace the voiceover line under each headline, so the two never overlap.
+    const subtitlesOn = Boolean(buildExportAudio(reelAudio, totalDuration, false)?.subtitles);
+    return Promise.all(
+      scenes.map(async (original, index) => {
+        const scene = subtitlesOn ? { ...original, voiceover: '' } : original;
         const base = {
           label: scene.label || `Scene ${index + 1}`,
           duration: scene.duration,
@@ -790,6 +844,7 @@ export function ReelCreator() {
         return { ...base, imageUrl: rendered.imageUrl, overlayUrl: rendered.overlayUrl, preRendered: rendered.preRendered };
       }),
     );
+  };
   const quickFlow = mode === 'quick' && !quickMore;
   const quickBriefScreen = quickFlow && step === 1;
   const quickResultScreen = quickFlow && step === 2 && (generating || hasScript);
@@ -1296,7 +1351,7 @@ export function ReelCreator() {
                                 </div>
                                 {item.kind === 'video' && (
                                   <div className="mt-0.5 text-[10.5px] text-muted">
-                                    {item.src ? 'Uploaded · used in MP4 export (no sound)' : 'Placeholder: sign in to the Luma API to upload clips'}
+                                    {item.src || item.assetId ? `Used in MP4 export · sound ${reelAudio.keepClipAudio ? 'kept' : 'muted'}` : 'Placeholder: sign in to the Luma API to upload clips'}
                                   </div>
                                 )}
                               </div>
@@ -1308,7 +1363,7 @@ export function ReelCreator() {
                         })}
                       </div>
                     )}
-                    <p className="help">Images are resized and saved in this browser. With the Luma API, video clips (MP4, MOV or WebM, up to 100 MB) are uploaded and used in the MP4 export, trimmed to each scene. Clip sound and voiceover audio are not supported yet: exported Reels are silent.</p>
+                    <p className="help">Images are resized and saved in this browser. With the Luma API, video clips (MP4, MOV or WebM, up to 100 MB) are uploaded and used in the MP4 export, trimmed to each scene. Add a voiceover, music, clip sound or subtitles in the Sound and Subtitles sections below; without them the Reel exports silent.</p>
                   </section>
 
                   <section className="card p-5 sm:p-6" aria-label="Timeline preview">
@@ -1339,6 +1394,10 @@ export function ReelCreator() {
                       })}
                     </div>
 
+                    {audioAvailable && scenes.length > 0 && (
+                      <ReelAudioTimeline scenes={scenes} clipScenes={sceneClips} reelSeconds={totalDuration} audio={reelAudio} playhead={playhead} />
+                    )}
+
                     <div className="mt-5">
                       <span className="label">Cover backdrop</span>
                       <div className="flex flex-wrap gap-2.5">
@@ -1351,6 +1410,44 @@ export function ReelCreator() {
                       <p className="help">Used behind scenes that do not have an image.</p>
                     </div>
                   </section>
+
+                  {audioAvailable ? (
+                    audioStatus ? (
+                      <>
+                        <ReelAudioPanel
+                          status={audioStatus}
+                          settings={reelAudio}
+                          onChange={setReelAudio}
+                          sceneScript={scriptFromScenes(scenes)}
+                          reelSeconds={totalDuration}
+                          businessId={business?.id ?? null}
+                          hasClips={sceneClips.some(Boolean)}
+                          onCredits={(credits) => setAudioStatus((s) => (s ? { ...s, credits } : s))}
+                          onToast={toast}
+                          onPlayhead={setPlayhead}
+                        />
+                        <ReelSubtitlePanel
+                          status={audioStatus}
+                          audio={reelAudio}
+                          onChange={(subtitles) => setReelAudio({ ...reelAudio, subtitles })}
+                          script={scriptFromScenes(scenes)}
+                          reelSeconds={totalDuration}
+                          businessId={business?.id ?? null}
+                          sources={transcriptionSources}
+                          onCredits={(credits) => setAudioStatus((s) => (s ? { ...s, credits } : s))}
+                          onToast={toast}
+                        />
+                      </>
+                    ) : (
+                      <section className="card p-5 text-sm text-muted" aria-label="Sound">
+                        {audioStatusError ? <span role="alert" className="text-rose-600">{audioStatusError}</span> : 'Loading sound options…'}
+                      </section>
+                    )
+                  ) : (
+                    <section className="card p-5 text-sm text-muted" aria-label="Sound">
+                      Voiceovers, music and subtitles need the Luma API. Sign in with the server to add sound; demo Reels export silent.
+                    </section>
+                  )}
 
                   <div className="flex flex-col-reverse items-stretch justify-between gap-2 sm:flex-row sm:items-center">
                     <Button variant="secondary" onClick={() => setStep(2)}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to script</Button>
@@ -1385,6 +1482,7 @@ export function ReelCreator() {
                         { label: 'Length', value: `${duration}s · ${scenes.length} scenes` },
                         { label: 'Media', value: `${media.length} item${media.length === 1 ? '' : 's'} · ${imageMedia.length} image${imageMedia.length === 1 ? '' : 's'}` },
                         { label: 'Hashtags', value: `${hashtags.length} selected` },
+                        ...(audioAvailable ? [{ label: 'Sound', value: soundSummary }] : []),
                       ].map((row) => (
                         <div key={row.label} className="rounded-xl border border-line bg-surface2/40 px-3.5 py-3">
                           <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{row.label}</div>
@@ -1434,7 +1532,10 @@ export function ReelCreator() {
                     {exportUrl && (
                       <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
                         <a href={exportUrl} target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 underline dark:text-emerald-300">Download exported MP4</a>
-                        <span className="ml-2 text-xs text-emerald-700/80 dark:text-emerald-300/80">(1080×1920, H.264)</span>
+                        <span className="ml-2 text-xs text-emerald-700/80 dark:text-emerald-300/80">(1080×1920, H.264{soundSummary === 'Silent' ? ', silent' : ', AAC sound'})</span>
+                        {exportCredits.length > 0 && (
+                          <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-200">Add this credit to your caption: {exportCredits.join('; ')}</p>
+                        )}
                       </div>
                     )}
                     <p className="help">

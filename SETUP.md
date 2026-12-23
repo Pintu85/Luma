@@ -78,6 +78,8 @@ Notes:
   - `AddSocialAnalytics`: daily analytics snapshots and sync health per connected account.
   - `AddImageGeneration`: AI image history. It also adds the `ai_images` feature to every existing plan.
   - `AddReelAudio`: voiceover history, subtitle tracks, the admin music library and audio length on media items. It also adds the `ai_audio` feature to every existing plan.
+  - `AddNotifications`: notifications, notification preferences and the activity log. New tables only.
+  - `AddMetaAds`: Meta ad accounts, saved daily ad figures and the ads audit log. It adds the `meta_ads` feature to every plan, `meta_ads_ai` to paid plans, `meta_ads_manage` to professional and business, and a max ad accounts limit per plan (1, 3 for professional, 10 for business).
 - All of these are additive. None of them drop data.
 
 ### 3.3 AI content (Gemini / Groq) (**Optional**, but the main feature)
@@ -180,10 +182,11 @@ Notes:
 
 ### 3.12 Background jobs (scheduling, Shopify sync, billing)
 
-- Three jobs run inside the API process, with no separate worker:
+- Four jobs run inside the API process, with no separate worker:
   - publishing scheduled Facebook Page posts;
   - Shopify sync;
-  - billing maintenance, such as subscription expiry.
+  - billing maintenance, such as subscription expiry and "ends soon" reminders;
+  - sending notification emails (section 3.16).
 - **Keep the API running.** On a host that sleeps idle apps, these jobs stop too.
 - If you run more than one API instance, check for double publishing before you scale out.
 
@@ -271,6 +274,58 @@ How it works:
 
 **Not verified live:** no real Gemini TTS or Groq Whisper call has been made. The tests and the browser check used a local fake. Before launch, set both keys, generate a voiceover in two languages, transcribe it, export a Reel with voiceover, music and subtitles, and check the credit charges.
 
+### 3.16 Notifications and Activity Center (**built in**, email part needs Resend)
+
+The bell in the top bar, the **Notifications** page, the **Activity** page and **Settings > Notifications** need no new keys and no new service. Notifications are saved in SQL Server first. Live delivery over SignalR is an extra on top, so nothing is lost when a browser is closed.
+
+| Setting | Where | What to do |
+|---|---|---|
+| `RESEND_API_KEY` and `APP_FRONTEND_URL` | Section 3.7 | Needed only for notification **emails**. Without Resend, in-app notifications still work and the email toggle says email is not set up. |
+| `Notifications:LowCreditThreshold` | appsettings (optional) | Default 10. A "credits running low" notice is sent when the balance drops below this. |
+
+How it works:
+- **Real events only.** Notifications come from what really happens: posts and Reels published or failed (Facebook and Instagram, now and scheduled), schedules made or cancelled, accounts connected, disconnected or needing to reconnect, Shopify sync and sign-in problems, AI images and Reel exports ready or failed, low or used-up credits, credit purchases, payments, subscription changes and reminders, and account and security changes.
+- **Live updates.** The browser connects to `/hubs/notifications` over a **WebSocket**. It first asks the API for a single-use ticket that lasts 60 seconds; tokens are never put in the URL. If a proxy or host sits in front of the API (Nginx, IIS, Cloudflare and so on), **it must allow WebSocket upgrades** on that path. Without them, notifications still show up when the page loads or the bell refreshes, but not live.
+- **Emails.** Only important events are emailed: failed posts or Reels, payments that succeed or fail, credit purchases, and subscriptions that are about to end or have ended. Each event is emailed at most once. Failed sends are retried up to 3 times. Users must have a confirmed email address. Password and email-change alerts keep using the existing account security emails.
+- **Preferences.** Each user can turn in-app and email notifications on or off, and turn off each category. **Account and security notifications are always on** and cannot be turned off.
+- **Activity Center.** A separate history of what the user did and what happened (published, scheduled, imported, signed out and so on). It is kept even when notifications for that category are off.
+- **Subscription reminders** ("ends in 3 days") are sent by the billing job (section 3.12), so they only run when payments are set up.
+- **One server only.** Live connections and tickets are kept in memory. With more than one API instance, a user connected to another instance does not get live updates (they still see everything on refresh). Scaling out needs a SignalR backplane, such as Redis or Azure SignalR, which is not set up.
+- **No cleanup yet.** Old notifications and activity are kept until the user deletes them or their account is deleted.
+
+**Not verified live:** notification emails were tested only against a fake Resend server, and the publishing, Shopify and payment events only against fake Meta, Shopify and Razorpay servers. In-app and live delivery were checked in a browser against the local API. Before launch, publish one real post, make one test-mode payment, and check that the notification and the email arrive.
+
+### 3.17 Meta Ads: reports, campaigns and the AI Ads Assistant (**Optional**, needs the Meta app from section 3.5)
+
+You'll find this under **Marketing > Meta Ads**, with a summary card in **Settings > Integrations**. It uses the same Meta app as section 3.5. Advertising access is separate, though: connecting a Facebook Page or Instagram account does **not** give Luma access to ads. Each user connects their ad accounts separately.
+
+| Setting | Where | What to do |
+|---|---|---|
+| `META_APP_ID`, `META_APP_SECRET` | Section 3.5 | Reused. No new app is needed. |
+| `META_ADS_REDIRECT_URI` | env (optional) | The callback, `https://<your-api>/api/meta-ads/callback`. If it is not set, the API builds it from the request. **Add this exact URL to the Meta app's Valid OAuth Redirect URIs.** |
+| `META_ADS_GRAPH_API_VERSION` | env (optional) | Uses `META_GRAPH_API_VERSION` (v26.0) when not set. Meta's newest version is v27.0 (November 2026). Test before switching. |
+| `MetaAds:ReportCacheMinutes` | appsettings (optional) | Default 5. How long reports are kept before Meta is asked again. |
+| `MetaAds:CreditsPerAssistantRequest` | appsettings (optional) | Default 1. Luma AI credits per AI Ads Assistant answer. |
+| `MetaAds:MaxBudget` | appsettings (optional) | Default 1,000,000 (in the ad account's currency). An upper limit on any budget entered in Luma. |
+
+In the Meta developer dashboard:
+1. Add the **Marketing API** product to the app.
+2. Add the permissions **`ads_read`** (reports) and **`ads_management`** (create, pause and resume campaigns). Luma asks only for `ads_read` on plans without campaign management.
+3. In development mode, only people with a role on the app (admin, developer, tester) who are also admins of the ad account can use it. Otherwise Meta returns error 270, which Luma explains to the user.
+4. To let **other people's** ad accounts connect, both permissions need **Advanced Access**, which requires **Meta App Review and Business Verification**. App Review needs a screencast of the connect, report, create and pause flows.
+5. Marketing API access starts at the **Limited** tier, which has low rate limits. Meta upgrades to Full access after enough successful calls (about 500 in 15 days with a low error rate). Until then, expect "rate limited" messages. Luma then shows saved history and the wait time.
+
+How it works:
+- **Plans** (Admin > Billing): `meta_ads` turns on reports, `meta_ads_ai` turns on the AI Ads Assistant, and `meta_ads_manage` allows creating, pausing and resuming campaigns. **Max Meta ad accounts** limits connected accounts. The migration sets free and starter plans to 1 account, professional to 3 and business to 10. Only professional and business get campaign management.
+- **Ad spend is billed by Meta** to the user's own ad account and payment method. Luma never touches Meta billing or payment methods. Ad spend is separate from Luma plans and AI credits.
+- **Never launched automatically.** New campaigns, ad sets and ads are always created **paused**, after a review screen and a confirmation. Resuming a campaign asks the user to confirm that it will start spending, and shows the budget. Every status change is read back from Meta. Luma reports success only if Meta confirms it. If a later creation step fails, the partly created campaign is deleted.
+- **Real numbers only.** Metrics Meta does not return are shown as "Not available", not 0. ROAS is shown only when Meta reports it. Daily figures are saved when reports are viewed, so they can be shown, marked as saved data, when Meta is unavailable.
+- Tokens are stored encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY` and never sent to the browser. Every connection, disconnection, status change and creation is written to an audit log, shown on the Ad accounts page.
+
+Current limits: only the **Traffic** and **Awareness** objectives; **image** ads only (no video or carousel); interests from the AI are suggestions to type into Meta Ads Manager, not Meta targeting IDs; no background sync (history is saved only when reports are opened); pending selections and report caches are in memory, so one API instance only.
+
+**Not verified live:** everything was tested against a fake Meta API (18 backend tests) only. No real ad account was used and no real money was spent. Before launch, connect a real ad account you own, check the reports against Ads Manager, create a campaign with a tiny budget, confirm it shows as paused in Ads Manager, then delete it there.
+
 ---
 
 ## 4. Production checklist
@@ -290,6 +345,8 @@ How it works:
 - [ ] Users have been told they need to sign in again once.
 - [ ] If AI images are offered: a billed Gemini image key is set, one test image per ratio was generated, and the credit charge was checked.
 - [ ] If Reel audio is offered: TTS and speech-to-text keys are set, a live voiceover, a transcription and an export with sound were tested, and every Admin > Music track has a real licence.
+- [ ] Notifications: the proxy allows WebSockets on `/hubs/notifications`, the bell updates live after a real publish, and one notification email arrives. Only one API instance runs, or a SignalR backplane was added.
+- [ ] Meta Ads: the Marketing API product, `ads_read` and `ads_management` are added, `{api}/api/meta-ads/callback` is a valid redirect URI, App Review is done if others' ad accounts will connect, and a real paused test campaign was created and checked in Ads Manager.
 
 ## 5. What has and has not been verified
 
@@ -306,3 +363,6 @@ How it works:
 | AI Image Studio (Gemini images) | Fake image API (33 tests), plus a browser check against a local fake | **No** |
 | Reel audio (Gemini TTS, Groq Whisper) | Fake audio APIs (27 tests), plus a browser check against a local fake | **No** |
 | Reel audio mixing and burned subtitles (FFmpeg) | Yes (on Windows), plus a browser export check | Not applicable |
+| Notifications, preferences, Activity Center, live updates (SignalR) | Yes (18 backend tests, 9 frontend tests), plus a two-tab browser check against the local API | Not applicable |
+| Notification emails (Resend) | Fake sender | **No** |
+| Meta Ads (connect, reports, campaigns, create paused, AI assistant) | Fake Meta API (18 backend tests, 7 frontend tests) | **No** |

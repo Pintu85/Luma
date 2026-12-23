@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
+import { useNotificationStore } from '@/store/useNotificationStore';
 
 export function AppLayout() {
   const collapsed = useAppStore((state) => state.sidebarCollapsed);
@@ -18,6 +19,13 @@ export function AppLayout() {
     if (authed && authMode === 'api') void syncFromApi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed]);
+
+  // Live notifications for signed-in API users; closed again on sign-out or unmount.
+  useEffect(() => {
+    if (!authed || authMode !== 'api') return;
+    useNotificationStore.getState().start();
+    return () => useNotificationStore.getState().stop();
+  }, [authed, authMode]);
 
   useEffect(() => {
     setMobileOpen(false);

@@ -24,8 +24,10 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
 import { Toggle } from '@/components/ui/Toggle';
 import { ShopifyIntegrationsTab } from '@/components/shopify/ShopifyIntegrationsTab';
+import { MetaAdsIntegrationCard } from '@/components/metaAds/MetaAdsIntegrationCard';
 import { AccountProfile } from '@/components/account/AccountProfile';
 import { AccountSecurity } from '@/components/account/AccountSecurity';
+import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import {
   BRAND_TONES,
   OBJECTIVES,
@@ -48,7 +50,7 @@ const TABS: Array<{ id: TabId; label: string; description: string; icon: Compone
   { id: 'brand', label: 'Brand', description: 'Defaults for new content', icon: Palette },
   { id: 'notifications', label: 'Notifications', description: 'Choose what you hear about', icon: Bell },
   { id: 'ai', label: 'AI preferences', description: 'Creativity, emoji and credits', icon: Sparkles },
-  { id: 'integrations', label: 'Integrations', description: 'Shopify store connection', icon: Plug },
+  { id: 'integrations', label: 'Integrations', description: 'Shopify and Meta Ads connections', icon: Plug },
   { id: 'appearance', label: 'Appearance', description: 'Theme and demo data', icon: Sun },
 ];
 
@@ -385,7 +387,9 @@ export function Settings() {
           )}
 
           {/* Notifications */}
-          {activeTab === 'notifications' && (
+          {activeTab === 'notifications' && apiMode && <NotificationSettings />}
+
+          {activeTab === 'notifications' && !apiMode && (
             <div className="card p-5 sm:p-6">
               <SectionTitle icon={Bell} title="Notifications" description="Pick the updates you want. Changes save straight away." />
               <div className="mt-5 divide-y divide-line">
@@ -516,7 +520,12 @@ export function Settings() {
           )}
 
           {/* Integrations */}
-          {activeTab === 'integrations' && <ShopifyIntegrationsTab />}
+          {activeTab === 'integrations' && (
+            <div className="space-y-5">
+              <ShopifyIntegrationsTab />
+              <MetaAdsIntegrationCard />
+            </div>
+          )}
 
           {/* Appearance */}
           {activeTab === 'appearance' && (

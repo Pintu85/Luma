@@ -149,7 +149,8 @@ export function AiImageStudio() {
         : !status.storageAvailable ? 'storage'
           : null;
   const maxRefs = status?.maxReferenceImages ?? 0;
-  const usedRefs = references.length + (product && useProductImage && product.imageUrl ? 1 : 0);
+  const canUseReferences = Boolean(status?.supportsReferenceImages);
+  const usedRefs = references.length + (canUseReferences && product && useProductImage && product.imageUrl ? 1 : 0);
   const canGenerate = !blocked && !busy && credits >= price && (prompt.trim().length >= 3 || Boolean(product)) && (!drawText || textInImage.trim().length > 0);
 
   const startTimer = () => {
@@ -195,7 +196,7 @@ export function AiImageStudio() {
     quality,
     businessId: businessId || null,
     productId: productId || null,
-    useProductImage: Boolean(product?.imageUrl) && useProductImage,
+    useProductImage: canUseReferences && Boolean(product?.imageUrl) && useProductImage,
     referenceAssetIds: references.map((r) => r.id),
     textInImage: drawText ? textInImage : null,
   }));
@@ -331,12 +332,12 @@ export function AiImageStudio() {
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </Select>
               {product && (
-                product.imageUrl ? (
+                product.imageUrl && canUseReferences ? (
                   <label className="mt-2 flex items-start gap-2 text-xs text-muted">
                     <input type="checkbox" className="mt-0.5" checked={useProductImage} onChange={(e) => setUseProductImage(e.target.checked)} />
                     <span>Use the product photo as a reference. The AI tries to keep the product's look but may not reproduce it exactly — check the result.</span>
                   </label>
-                ) : <p className="help">This product has no photo, so only its name and description are used.</p>
+                ) : <p className="help">{product.imageUrl ? "The current image model can't use photos, so the product's name and description guide the image." : 'This product has no photo, so only its name and description are used.'}</p>
               )}
             </div>
           )}

@@ -21,6 +21,8 @@ export interface FacebookPendingPage {
   name: string;
   pictureUrl: string | null;
   connected: boolean;
+  /** Saved, but its token no longer works. */
+  needsReconnect: boolean;
   expiresAtUtc: string | null;
 }
 

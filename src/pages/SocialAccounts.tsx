@@ -161,7 +161,7 @@ export function SocialAccounts() {
     try {
       await connectFacebookPage(pendingBusinessId, session, page.pageId);
       setPendingPages((previous) =>
-        previous.map((item) => (item.pageId === page.pageId ? { ...item, connected: true } : item)),
+        previous.map((item) => (item.pageId === page.pageId ? { ...item, connected: true, needsReconnect: false } : item)),
       );
       toast(`Facebook Page "${page.name}" connected.`, 'success');
       if (pendingBusinessId === activeBusiness?.id) void load();
@@ -313,7 +313,7 @@ export function SocialAccounts() {
                       loading={connectingPageId === page.pageId}
                       disabled={connectingPageId !== null}
                     >
-                      Connect
+                      {page.needsReconnect ? 'Reconnect' : 'Connect'}
                     </Button>
                   )}
                 </div>
@@ -460,7 +460,7 @@ export function SocialAccounts() {
           {accounts.length > 0 && liveMode && (
             <p className="mt-3 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-muted">
               <ChevronLeft className="mt-0.5 hidden h-3.5 w-3.5" aria-hidden="true" />
-              To reconnect a Page after a token error, click Connect Facebook Page, approve Facebook login again, then connect the Page in the selection list.
+              To reconnect a Page after a token error, click Connect Facebook Page, approve Facebook login again, then click Reconnect next to the Page in the selection list.
             </p>
           )}
         </section>

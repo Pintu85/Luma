@@ -116,6 +116,23 @@ export const fetchAdminUsers = () => adminRequest<AdminUser[]>('/api/admin/users
 export const fetchAdminUsage = (take = 50) => adminRequest<AdminUsage[]>(`/api/admin/usage?take=${take}`);
 export const fetchAdminIntegrations = () => adminRequest<AdminIntegration[]>('/api/admin/integrations');
 
+/** Today's Cloudflare Workers AI image use, as Luma estimates it from its own records. */
+export interface AdminImageUsage {
+  provider: string;
+  model: string;
+  configured: boolean;
+  imagesToday: number;
+  estimatedNeurons: number;
+  budget: number;
+  freeDailyNeurons: number;
+  neuronsPerImage: number;
+  imagesLeft: number;
+  warnAtPercent: number;
+  resetsAtUtc: string;
+}
+
+export const fetchAdminImageUsage = () => adminRequest<AdminImageUsage>('/api/admin/image-generation/usage');
+
 /** A non-empty value replaces the setting; an empty string removes the admin override. */
 export const saveAdminIntegration = (key: string, values: Record<string, string>) =>
   adminRequest<AdminIntegration>(`/api/admin/integrations/${encodeURIComponent(key)}`, { method: 'PUT', body: { values } });

@@ -22,7 +22,7 @@ Status words used below:
 |---|---|
 | `Luma-API/Luma.Api/.env` (or its parent folder) | Backend keys. Copy `.env.example` and fill in what you have. **Never commit `.env`.** |
 | `Luma-API/Luma.Api/appsettings.json` | Non-secret settings: `Auth`, `RateLimits`, `MediaLibrary`, `Cors:AllowedOrigins`. Override any of them with env vars, for example `Auth__AccessTokenMinutes=15`. |
-| **Admin > Integrations** (in the app) | Most provider keys can be saved here instead of `.env`: Gemini, Gemini image generation, text to speech, speech to text, Groq, Pexels, Pixabay, Meta, Shopify app, Email, Payment and R2. Saved values override `.env`. They are stored encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY`. |
+| **Admin > Integrations** (in the app) | Most provider keys can be saved here instead of `.env`: Gemini, Gemini image generation, Cloudflare image generation, text to speech, speech to text, Groq, Pexels, Pixabay, Meta, Shopify app, Email, Payment and R2. Saved values override `.env`. They are stored encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY`. |
 | **Admin > Billing** (in the app) | Plans, prices, credits, storage limits and credit packs. |
 | `luma-social-studio/.env` | Frontend: `VITE_API_URL`, and optionally `VITE_DEMO_EMAIL`/`VITE_DEMO_PASSWORD` for the demo button. |
 
@@ -115,7 +115,7 @@ Notes:
 - Env vars: `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET`, `SHOPIFY_REDIRECT_URI`, `SHOPIFY_API_VERSION`, `SHOPIFY_FRONTEND_URL`, `SHOPIFY_WEBHOOK_CALLBACK_URI`.
 - **WooCommerce is not an integration.** Products > Import can copy products once from a WooCommerce store, using its URL plus a consumer key and secret typed in for that import. Only the first 50 products are imported, prices are treated as USD, and importing again creates duplicates. Nothing is stored or synced: there are no orders, webhooks or background sync.
 
-### 3.7 Email (Resend) (**Required for sign-up in production**)
+### 3.7 Email (Resend, with Gmail SMTP fallback) (**Required for sign-up in production**)
 
 Email powers sign-up verification, password reset and email-change links. With the default `Auth:RequireVerifiedEmail=true`, **new users cannot sign in until they verify**. Without email set up, an admin must mark each user as verified in Admin > Users.
 
@@ -123,6 +123,13 @@ To set it up:
 1. Create a Resend account and **verify your sending domain**: add its DNS records.
 2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL`, for example `Luma <hello@yourdomain.com>`.
 3. Set `APP_FRONTEND_URL` to the public web app URL. Email links are built from it.
+
+**Without a domain: Gmail SMTP fallback.** Luma tries Resend first. If Resend is not set up, or a send fails, the email goes through SMTP instead. For example, Resend's test mode only delivers to the Resend account owner until a domain is verified. Gmail works well for small volumes: about 500 emails a day, sent as your Gmail address.
+1. Turn on 2-Step Verification for the Gmail account. Then go to Google Account → Security → **App passwords**, create one named "Luma", and copy the 16 characters.
+2. Set `SMTP_USERNAME` to the full Gmail address and `SMTP_PASSWORD` to the app password (spaces are ignored). `SMTP_HOST` defaults to `smtp.gmail.com`, `SMTP_PORT` to 587 (STARTTLS). `SMTP_FROM_EMAIL` defaults to the username. Gmail always sends as the signed-in account.
+3. These can also be saved in Admin > Integrations > "Email (Resend, with Gmail SMTP fallback)". The card shows which route is active.
+
+Keep both: once a domain is verified in Resend, Resend handles everything and SMTP only covers Resend outages. Test hosts (`ASPNETCORE_ENVIRONMENT=Testing`) never use SMTP, so tests cannot send real email.
 
 **Not verified live:** the tests use a fake email sender.
 
@@ -246,6 +253,25 @@ The AI Image Studio (`/image-studio`) makes marketing images with a **Gemini ima
 | `ImageGeneration:CreditsPerImage` | appsettings | Default 5. This is the only place the price is set. The browser never sends a price. |
 | `ImageGeneration:TimeoutSeconds` | appsettings | Default 120 |
 | `ImageGeneration:MaxReferenceImages` | appsettings | Default 3: a product photo plus Media Library images |
+
+**Free option: Cloudflare Workers AI (recommended for testing and small volumes).** Luma can make images with FLUX.1 [schnell] (`@cf/black-forest-labs/flux-1-schnell`) on Cloudflare Workers AI instead of Gemini. With `IMAGE_PROVIDER=auto` (the default), Cloudflare is used whenever it is set up.
+
+| Setting | Where | What to do |
+|---|---|---|
+| `CLOUDFLARE_AI_API_TOKEN` | `.env`, or Admin > Integrations > "AI image generation (Cloudflare Workers AI, free)" | Cloudflare dashboard → My Profile → API Tokens → Create Token → **Workers AI** template (Workers AI Read + Edit), limited to your account. |
+| `CLOUDFLARE_ACCOUNT_ID` | `.env` or Admin > Integrations | Optional. When empty, `R2_ACCOUNT_ID` is used (the same Cloudflare account). |
+| `IMAGE_PROVIDER` | `.env` or Admin > Integrations | `auto` (default), `cloudflare` or `gemini`. |
+| `CLOUDFLARE_AI_DAILY_NEURON_BUDGET` | `.env` or Admin > Integrations | Luma's own daily cap. Default 8000. It is never allowed above the free 10,000. |
+| `CLOUDFLARE_AI_IMAGE_MODEL` | `.env` | Default `@cf/black-forest-labs/flux-1-schnell`. Only change it to a text-to-image model that takes `prompt` and `steps`. |
+
+Cost and limits:
+- **Price.** Workers AI is billed in "neurons". FLUX.1 [schnell] costs 4.80 neurons per 512x512 tile plus 9.60 per step, so one 1024x1024 image at 4 steps is about **58 neurons**. The free allowance is **10,000 neurons a day** (about 170 images). It resets at 00:00 UTC (5:30 AM India time).
+- **No surprise charges on the Free plan.** On the Workers **Free** plan, use beyond the allowance cannot be billed: Cloudflare refuses requests with error 3036 until the reset. Luma shows "free allowance used up" and refunds the credits. Check the plan in the Cloudflare dashboard → Workers & Pages → Plans. It must say **Free**. Upgrading to Workers Paid makes overage billable (about $0.011 per 1,000 neurons).
+- **Luma's own cap.** Before every Cloudflare call, Luma estimates today's use from its own image records and stops at `DailyNeuronBudget` (default 8000). Failed requests count too, to stay on the safe side. When the cap is reached, users see "Today's free AI image limit has been reached", no credits are used, and Cloudflare is not called. Admins get a notification and an email once a day at 80% of the cap and again when it is reached.
+- **Where to see use.** Admin > Integrations shows today's estimate, the cap and the images left. This is an estimate that only counts images made by Luma. The Cloudflare dashboard (AI → Workers AI) shows the real figure, including any other Workers AI use on the account.
+- **What the model can't do.** It makes square (1:1) images only and takes no reference images. So with Cloudflare, the Studio offers 1:1 only, hides "Use the product photo" and reference images, and turns off variations and AI edits. A product's name and description still guide the image. The images carry no SynthID watermark; the page says they are AI-generated.
+
+**Not verified live:** the tests use a fake Workers AI API. The request and response format comes from Cloudflare's docs as of 2026-12-23. After adding a token, generate one image. Check that it appears in the Media Library and that the Cloudflare dashboard shows the neurons used.
 
 How it works:
 - **Credits.** They are reserved before the provider is called. If the provider or storage fails, they are refunded automatically, once per request. Repeating a request with the same request id returns the first image without charging again. A user can run only one generation at a time. If the server stops partway through a request, it is refunded when that user next generates.

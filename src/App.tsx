@@ -32,6 +32,13 @@ import { PostCreator } from '@/pages/PostCreator';
 import { Products } from '@/pages/Products';
 import { ReelCreator } from '@/pages/ReelCreator';
 import { Settings } from '@/pages/Settings';
+import { Notifications } from '@/pages/Notifications';
+import { Activity } from '@/pages/Activity';
+import { MetaAdsOverview } from '@/pages/metaAds/MetaAdsOverview';
+import { MetaAdsCampaigns } from '@/pages/metaAds/MetaAdsCampaigns';
+import { MetaAdsCreate } from '@/pages/metaAds/MetaAdsCreate';
+import { MetaAdsAssistant } from '@/pages/metaAds/MetaAdsAssistant';
+import { MetaAdsAccounts } from '@/pages/metaAds/MetaAdsAccounts';
 import { applyAccent } from '@/lib/themes';
 import { SocialAccounts } from '@/pages/SocialAccounts';
 import { ShopifyAnalytics } from '@/pages/shopify/ShopifyAnalytics';
@@ -131,8 +138,15 @@ export default function App() {
           <Route path="/shopify/inventory" element={<ShopifyInventory />} />
           <Route path="/shopify/analytics" element={<ShopifyAnalytics />} />
           <Route path="/shopify/settings" element={<ShopifySettings />} />
+          <Route path="/meta-ads" element={<MetaAdsOverview />} />
+          <Route path="/meta-ads/campaigns" element={<MetaAdsCampaigns />} />
+          <Route path="/meta-ads/new" element={<MetaAdsCreate />} />
+          <Route path="/meta-ads/assistant" element={<MetaAdsAssistant />} />
+          <Route path="/meta-ads/accounts" element={<MetaAdsAccounts />} />
           <Route path="/assistant" element={<Assistant />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/activity" element={<Activity />} />
         </Route>
         <Route path="/" element={<RootRedirect />} />
         <Route path="*" element={<RootRedirect />} />

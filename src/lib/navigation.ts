@@ -1,15 +1,21 @@
 import type { ComponentType } from 'react';
 import {
   BarChart3,
+  Bell,
   Boxes,
   CalendarDays,
   CreditCard,
   Film,
   FolderOpen,
+  History,
   ImagePlus,
   Images,
   LayoutDashboard,
   LineChart,
+  Megaphone,
+  Bot,
+  PlusCircle,
+  Link2,
   MessageSquare,
   Palette,
   Package,
@@ -49,6 +55,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/business', label: 'My Business', icon: Store, keywords: 'profile brand logo colors' },
       { to: '/products', label: 'Products', icon: Package, keywords: 'catalogue catalog items prices images' },
       { to: '/billing', label: 'Billing & Email', icon: CreditCard, keywords: 'billing payment email resend razorpay credits' },
+      { to: '/notifications', label: 'Notifications', icon: Bell, keywords: 'notifications alerts bell unread messages updates' },
+      { to: '/activity', label: 'Activity', icon: History, keywords: 'activity history log timeline audit actions' },
     ],
   },
   {
@@ -71,6 +79,16 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/shopify/inventory', label: 'Inventory', icon: Boxes, keywords: 'shopify stock levels low stock locations' },
       { to: '/shopify/analytics', label: 'Sales Analytics', icon: BarChart3, keywords: 'shopify analytics revenue refunds reports' },
       { to: '/shopify/settings', label: 'Shopify Settings', icon: Settings2, keywords: 'shopify settings sync webhooks disconnect' },
+    ],
+  },
+  {
+    label: 'Marketing',
+    items: [
+      { to: '/meta-ads', label: 'Meta Ads', icon: Megaphone, keywords: 'meta ads facebook instagram advertising spend impressions reach clicks ctr cpc roas', end: true },
+      { to: '/meta-ads/campaigns', label: 'Ad Campaigns', icon: BarChart3, keywords: 'meta ads campaigns pause resume ad sets ads' },
+      { to: '/meta-ads/new', label: 'New Campaign', icon: PlusCircle, keywords: 'meta ads create campaign budget audience creative' },
+      { to: '/meta-ads/assistant', label: 'AI Ads Assistant', icon: Bot, keywords: 'meta ads ai headlines primary text audience suggestions' },
+      { to: '/meta-ads/accounts', label: 'Ad Accounts', icon: Link2, keywords: 'meta ads connect ad account disconnect permissions' },
     ],
   },
   {

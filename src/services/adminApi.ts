@@ -152,6 +152,8 @@ export interface AdminPlanInput {
   monthlyCredits: number;
   maxBusinesses: number;
   maxSocialAccounts: number;
+  /** Meta ad accounts a user may connect. */
+  maxAdAccounts: number;
   /** Media Library storage in MB; 0 means no limit. */
   storageLimitMb: number;
   features: string[];

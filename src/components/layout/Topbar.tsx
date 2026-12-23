@@ -3,21 +3,18 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
-  Bell,
   CalendarDays,
   Check,
   ChevronDown,
   Film,
   HelpCircle,
   Image as ImageIcon,
-  Info,
   LogOut,
   Menu,
   Search,
   Settings,
   Sparkles,
   Store,
-  TrendingUp,
   UserRound,
   X,
 } from 'lucide-react';
@@ -26,9 +23,9 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { ALL_NAV_ITEMS } from '@/lib/navigation';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { cn, initials, relativeTime } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
-import type { AppNotification } from '@/types';
 
 type Popover = 'business' | 'notifications' | 'profile' | null;
 type SearchGroup = 'Pages' | 'Businesses' | 'Posts' | 'Reels';
@@ -41,13 +38,6 @@ interface SearchResult {
   icon: ComponentType<{ className?: string }>;
   onSelect: () => void;
 }
-
-const NOTIFICATION_STYLES: Record<AppNotification['type'], { icon: ComponentType<{ className?: string }>; className: string }> = {
-  ai: { icon: Sparkles, className: 'bg-brand-500/10 text-brand-600 dark:text-brand-300' },
-  calendar: { icon: CalendarDays, className: 'bg-amber-500/12 text-amber-600 dark:text-amber-300' },
-  performance: { icon: TrendingUp, className: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300' },
-  system: { icon: Info, className: 'bg-slate-500/10 text-slate-600 dark:text-slate-300' },
-};
 
 const SEARCH_GROUPS: SearchGroup[] = ['Pages', 'Businesses', 'Posts', 'Reels'];
 
@@ -68,9 +58,6 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
   const setActiveBusiness = useAppStore((state) => state.setActiveBusiness);
   const posts = useAppStore((state) => state.posts);
   const reels = useAppStore((state) => state.reels);
-  const notifications = useAppStore((state) => state.notifications);
-  const markNotificationRead = useAppStore((state) => state.markNotificationRead);
-  const markAllNotificationsRead = useAppStore((state) => state.markAllNotificationsRead);
   const profile = useAppStore((state) => state.settings.profile);
   const authMode = useAppStore((state) => state.authMode);
   const dataMode = useAppStore((state) => state.dataMode);
@@ -88,7 +75,6 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
   const popoverRef = useClickOutside<HTMLDivElement>(() => setOpen(null));
   const searchRef = useClickOutside<HTMLDivElement>(() => setSearchOpen(false));
 
-  const unreadCount = notifications.filter((item) => !item.read).length;
 
   useEffect(() => {
     setOpen(null);
@@ -204,12 +190,6 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
       setSearchOpen(false);
       inputRef.current?.blur();
     }
-  };
-
-  const handleNotificationClick = (item: AppNotification) => {
-    markNotificationRead(item.id);
-    setOpen(null);
-    if (item.link) navigate(item.link);
   };
 
   const handleSignOut = () => {
@@ -402,81 +382,11 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
             </button>
 
             {/* Notifications */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setOpen(open === 'notifications' ? null : 'notifications')}
-                className="icon-btn relative h-9 w-9 sm:h-10 sm:w-10"
-                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-                aria-haspopup="menu"
-                aria-expanded={open === 'notifications'}
-              >
-                <Bell className="h-[18px] w-[18px]" />
-                {unreadCount > 0 && (
-                  <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-canvas">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {open === 'notifications' && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 top-[calc(100%+8px)] z-50 w-[min(calc(100vw-1.5rem),360px)] overflow-hidden rounded-2xl border border-line bg-surface shadow-lift"
-                  role="menu"
-                >
-                  <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-                    <div>
-                      <div className="text-sm font-bold text-ink">Notifications</div>
-                      <div className="text-[11px] text-muted">{unreadCount > 0 ? `${unreadCount} unread` : 'You are all caught up'}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={markAllNotificationsRead}
-                      disabled={unreadCount === 0}
-                      className="rounded-lg px-2 py-1 text-[11px] font-bold text-brand-600 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-brand-300 dark:hover:bg-white/5"
-                    >
-                      Mark all as read
-                    </button>
-                  </div>
-                  {notifications.length === 0 ? (
-                    <div className="px-4 py-8 text-center text-sm text-muted">No notifications yet.</div>
-                  ) : (
-                    <div className="scroll-thin max-h-[min(60vh,380px)] overflow-y-auto">
-                      {notifications.map((item) => {
-                        const style = NOTIFICATION_STYLES[item.type] ?? NOTIFICATION_STYLES.system;
-                        const Icon = style.icon;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            role="menuitem"
-                            onClick={() => handleNotificationClick(item)}
-                            className="flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left transition last:border-b-0 hover:bg-ink/[0.03]"
-                          >
-                            <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', style.className)}>
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-start justify-between gap-2">
-                                <span className="text-[13px] font-semibold leading-snug text-ink">{item.title}</span>
-                                {!item.read && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" aria-label="Unread" />}
-                              </span>
-                              <span className="mt-0.5 block text-xs leading-relaxed text-muted">{item.body}</span>
-                              <span className="mt-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-muted/80">
-                                {relativeTime(item.createdAt)}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </div>
+            <NotificationBell
+              open={open === 'notifications'}
+              onToggle={() => setOpen(open === 'notifications' ? null : 'notifications')}
+              onClose={() => setOpen(null)}
+            />
 
             {/* Profile */}
             <div className="relative">

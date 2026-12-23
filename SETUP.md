@@ -33,7 +33,7 @@ Status words used below:
 | Tool | Needed for | Notes |
 |---|---|---|
 | .NET 10 SDK | Backend | `dotnet --version` |
-| SQL Server or LocalDB | Database | Development uses `(localdb)\LumaLocal`. Set `ConnectionStrings:DefaultConnection` for production. |
+| SQL Server or LocalDB | Database | Development uses `(localdb)\LumaLocal`. Set `ConnectionStrings:Default` for production (env var `ConnectionStrings__Default`). |
 | Node.js 20+ and npm | Frontend | `npm install`, then `npm run dev` or `npm run build` |
 | `dotnet-ef` tool | Running migrations | `dotnet tool install --global dotnet-ef` |
 | **FFmpeg** and **ffprobe** on PATH | Reel export (MP4), Reel audio mixing, audio upload checks | Without it, Reel export fails with a clear error. On Windows: `winget install Gyan.FFmpeg`. On Linux: `apt install ffmpeg`. |
@@ -62,7 +62,9 @@ Notes:
 ### 3.2 Database and migrations (**Required**)
 
 - Development and Testing migrate automatically at startup.
-- **Production never migrates automatically.** Apply migrations by hand after you take a backup:
+- **Production (and any other environment) does not migrate automatically.** If migrations are missing, the API logs which ones and **refuses to start**, so it never runs against an out-of-date database.
+- To migrate at startup anyway (for example on a small test server), set `Database:MigrateOnStartup=true` (env var `Database__MigrateOnStartup=true`). `false` turns it off in Development too.
+- Apply migrations by hand after you take a backup, then start the new API version:
   ```
   cd Luma-API/Luma.Api
   dotnet ef database update --connection "<production connection string>"
@@ -101,14 +103,17 @@ Notes:
   - `META_APP_ID`, `META_APP_SECRET`
   - `META_REDIRECT_URI` (Instagram callback)
   - `FACEBOOK_REDIRECT_URI` (Pages callback)
-  - `META_GRAPH_API_VERSION` (default `v26.0`)
+  - `META_GRAPH_API_VERSION` (default `v26.0`). It changes Facebook Pages and Meta Ads only. Instagram uses `Meta:GraphBaseUrl` and `Meta:OAuthBaseUrl`, which default to v26.0; set `Meta__GraphBaseUrl` and `Meta__OAuthBaseUrl` if you change the version.
+  - **`Meta__FrontendUrl`**: the public web app URL (for example `https://app.example.com`). After a user signs in with Instagram, Facebook or Meta Ads, Meta returns to the API, and the API sends the user on to this URL. **It defaults to `http://127.0.0.1:5173`, so production connections break if it is not set.** It is separate from `APP_FRONTEND_URL`.
 - Add both callback URLs to the Meta app's valid OAuth redirect URIs.
+- **Scheduling:** only **Facebook Page posts** are published automatically at the scheduled time (section 3.12). **Instagram posts and all Reels (Instagram and Facebook) are not.** Their schedule is a calendar plan: the user opens the item and presses Publish.
 - Publishing **also needs R2 with a public bucket** (section 3.9), because Meta downloads the media from a public HTTPS URL.
 
 ### 3.6 Shopify (**Optional**)
 
 - Follow **[docs/SHOPIFY_SETUP.md](docs/SHOPIFY_SETUP.md)**.
 - Env vars: `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET`, `SHOPIFY_REDIRECT_URI`, `SHOPIFY_API_VERSION`, `SHOPIFY_FRONTEND_URL`, `SHOPIFY_WEBHOOK_CALLBACK_URI`.
+- **WooCommerce is not an integration.** Products > Import can copy products once from a WooCommerce store, using its URL plus a consumer key and secret typed in for that import. Only the first 50 products are imported, prices are treated as USD, and importing again creates duplicates. Nothing is stored or synced: there are no orders, webhooks or background sync.
 
 ### 3.7 Email (Resend) (**Required for sign-up in production**)
 
@@ -130,6 +135,8 @@ To set it up:
    - Subscribe to `subscription.*`, `payment.captured`, `payment.failed`, `order.paid` and `refund.processed`.
    - The webhook needs a public HTTPS API URL. On a local machine, use a tunnel.
 4. In **Admin > Billing**, check the plans, prices, credits, storage limits and credit packs, then enable the ones to sell.
+   - **Paid plans and credit packs are created disabled.** Nobody can buy anything until you enable them.
+   - **The Free plan is created with almost every feature turned on** (everything except Meta Ads AI and Meta Ads campaign management), so out of the box paid plans differ mainly in credits and limits. Untick the features Free users should not get.
 
 Notes:
 - Without keys, checkout says payments are not configured. It never fakes a successful payment.
@@ -153,6 +160,11 @@ Steps:
 
 Notes:
 - Without a private bucket, the Media Library is **off outside Development**. In Development, files go to `Luma.Api/App_Data/media-library` (gitignored). That folder is for local testing only.
+- **Some files still go to the API server's own disk**, in `Luma.Api/wwwroot`:
+  - `wwwroot/uploads/{user}`: business logos, product photos, profile photos, Reel source videos and background-removal results (the older upload path, not the Media Library);
+  - `wwwroot/exports/{user}`: exported Reels (a copy also goes to the public bucket when R2 is set up).
+- These files are **public**: anyone with the link can open them. They are not counted in storage limits and are never cleaned up. Videos are never copied to R2.
+- So the API host needs a **disk that keeps files across restarts and deploys**, and **only one API instance** should run. Hosts with temporary disks lose these files.
 - **Not verified live:** the R2 code was tested with a mocked R2. Before production, upload, preview, download and delete one file against your real buckets.
 
 ### 3.10 Media Library (**needs the R2 private bucket**)
@@ -183,7 +195,7 @@ Notes:
 ### 3.12 Background jobs (scheduling, Shopify sync, billing)
 
 - Four jobs run inside the API process, with no separate worker:
-  - publishing scheduled Facebook Page posts;
+  - publishing scheduled Facebook Page posts (**not** Instagram posts or Reels: those schedules are calendar plans only, see section 3.5);
   - Shopify sync;
   - billing maintenance, such as subscription expiry and "ends soon" reminders;
   - sending notification emails (section 3.16).
@@ -331,9 +343,11 @@ Current limits: only the **Traffic** and **Awareness** objectives; **image** ads
 ## 4. Production checklist
 
 - [ ] `JWT_KEY` and `SOCIAL_TOKEN_ENCRYPTION_KEY` are set and backed up somewhere safe.
-- [ ] `ASPNETCORE_ENVIRONMENT=Production` is set, and a production connection string is in place.
-- [ ] Migrations were applied by hand after a database backup.
-- [ ] CORS origins, `VITE_API_URL` and `APP_FRONTEND_URL` point at the real domains.
+- [ ] `ASPNETCORE_ENVIRONMENT=Production` is set, and `ConnectionStrings__Default` points at the production database.
+- [ ] Migrations were applied by hand after a database backup (the API refuses to start if any are missing).
+- [ ] CORS origins, `VITE_API_URL`, `APP_FRONTEND_URL` and `Meta__FrontendUrl` point at the real domains.
+- [ ] The API host has a persistent disk for `wwwroot/uploads` and `wwwroot/exports`.
+- [ ] In Admin > Billing, the Free plan's features were reviewed and the paid plans and credit packs to sell were enabled.
 - [ ] The Resend domain is verified and a test email arrives.
 - [ ] Both R2 buckets exist, the private bucket has public access **off**, and a test upload, preview, download and delete works.
 - [ ] Razorpay: a test-mode purchase works, webhooks arrive, and plans are enabled in Admin > Billing.

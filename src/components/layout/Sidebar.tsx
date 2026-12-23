@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronUp, PanelLeftClose, PanelLeftOpen, Sparkles, X } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
@@ -41,6 +41,15 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
       return !open;
     });
   };
+  // Position of the glass pill behind the selected item. Null when the page is not in this list.
+  const navRef = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const [lens, setLens] = useState<{ y: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const active = navRef.current?.querySelector<HTMLElement>('a[aria-current="page"]');
+    setLens(active ? { y: active.offsetTop, height: active.offsetHeight } : null);
+  }, [pathname, collapsed]);
+
   const percent = Math.max(0, Math.min(100, Math.round((credits / totalCredits) * 100)));
 
   return (
@@ -61,9 +70,9 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col glass-panel border-r border-line/60 transition-[width,transform] duration-300 ease-out lg:translate-x-0',
-          collapsed ? 'lg:w-[84px]' : 'lg:w-[272px]',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full',
+          'fixed inset-y-3 left-3 z-50 flex w-[260px] flex-col rounded-[30px] glass-panel glass-drawer transition-[width,transform] duration-300 ease-out lg:translate-x-0',
+          collapsed ? 'lg:w-[72px]' : 'lg:w-[248px]',
+          mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%+24px)]',
         )}
         aria-label="Main navigation"
       >
@@ -87,7 +96,14 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
           {collapsed ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
         </button>
 
-        <nav className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1">
+        <nav ref={navRef} className="scroll-thin relative min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1">
+          {lens && (
+            <span
+              className="nav-lens glass-drop"
+              style={{ transform: `translateY(${lens.y}px)`, height: lens.height }}
+              aria-hidden="true"
+            />
+          )}
           {NAV_GROUPS.map((group, groupIndex) => (
             <div key={group.label} className={cn(groupIndex > 0 && 'mt-5')}>
               <div
@@ -112,9 +128,9 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
                       aria-label={collapsed ? item.label : undefined}
                       className={({ isActive }) =>
                         cn(
-                          'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
+                          'nav-item group relative flex items-center gap-3 px-3 py-2.5 text-[13.5px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
                           isActive
-                            ? 'bg-brand-600 text-white shadow-glow'
+                            ? 'text-[color:var(--lg-drop-text)]'
                             : 'text-muted hover:bg-ink/[0.045] hover:text-ink',
                           collapsed && 'justify-center px-0',
                         )
@@ -140,7 +156,7 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
               onClick={toggleCredits}
               aria-expanded={creditsOpen}
               aria-controls="sidebar-ai-credits"
-              className="mb-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold text-muted transition-colors hover:bg-ink/[0.045] hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
+              className="mb-2 flex w-full items-center gap-2 rounded-full px-3 py-2 text-[13px] font-semibold text-muted transition-colors hover:bg-ink/[0.045] hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
             >
               <Sparkles className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
               <span>AI credits</span>
@@ -184,8 +200,8 @@ export function Sidebar({ collapsed, mobileOpen, onCloseMobile }: SidebarProps) 
             aria-label={collapsed ? SETTINGS_NAV.label : undefined}
             className={({ isActive }) =>
               cn(
-                'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
-                isActive ? 'bg-brand-600 text-white shadow-glow' : 'text-muted hover:bg-ink/[0.045] hover:text-ink',
+                'nav-item group relative flex items-center gap-3 px-3 py-2.5 text-[13.5px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
+                isActive ? 'glass-drop' : 'text-muted hover:bg-ink/[0.045] hover:text-ink',
                 collapsed && 'justify-center px-0',
               )
             }

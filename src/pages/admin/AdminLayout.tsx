@@ -72,8 +72,8 @@ export function AdminLayout() {
               to={item.to}
               end={item.end}
               className={({ isActive }) => cn(
-                'flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition',
-                isActive ? 'bg-brand-500 text-white shadow-sm' : 'text-muted hover:bg-surface2 hover:text-ink',
+                'flex shrink-0 items-center gap-2.5 rounded-full px-3 py-2.5 text-sm font-semibold transition',
+                isActive ? 'glass-drop' : 'text-muted hover:bg-surface2 hover:text-ink',
               )}
             >
               <item.icon className="h-4 w-4" aria-hidden="true" />{item.label}
@@ -90,11 +90,11 @@ export function AdminLayout() {
               type="button"
               onClick={() => void reload()}
               disabled={!apiMode || loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink transition hover:border-brand-200 disabled:opacity-50"
+              className="btn btn-secondary h-9 px-3.5 text-xs"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} aria-hidden="true" />Refresh
             </button>
-            <button type="button" onClick={logout} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink transition hover:border-rose-300 hover:text-rose-600">
+            <button type="button" onClick={logout} className="btn btn-secondary h-9 px-3.5 text-xs hover:text-rose-600">
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />Sign out
             </button>
           </div>

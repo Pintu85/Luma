@@ -274,12 +274,12 @@ export function Analytics() {
           <AccountStrip accounts={overview.accounts} />
 
           {/* KPI grid */}
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
             {kpis.map((kpi) => <KpiCard key={kpi.key} kpi={kpi} />)}
           </section>
 
           {/* Trends */}
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <TrendChart title="Reach over time" description="Instagram reach and Facebook unique viewers per day. Unique counts are shown per day, never added up." series={overview.series.filter((s) => s.group === 'reach')} />
             <TrendChart title="Engagement over time" description="Facebook Page engagement per day, and engagement of posts by the day they were published." series={overview.series.filter((s) => s.group === 'engagement' || s.group === 'post_engagement')} />
             <TrendChart title="Follower growth" description="New followers per day from Meta. Instagram shares this for the last 30 days only." series={overview.series.filter((s) => s.group === 'followers')} />
@@ -289,7 +289,7 @@ export function Analytics() {
           {overview.platforms.length > 1 && <PlatformComparison overview={overview} />}
 
           {/* Content performance */}
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <ContentList title="Top-performing posts" icon={TrendingUp} items={overview.topContent} empty="No posts with engagement data in this range." />
             {platform !== 'facebook' && overview.accounts.some((a) => a.platform === 'instagram') ? (
               <ContentList title="Top-performing Reels" icon={Film} items={topReels} empty="No Instagram Reels with engagement data in this range." />
@@ -324,10 +324,10 @@ export function Analytics() {
 function LoadingState() {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading analytics">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => <div key={i} className="card h-[104px] animate-pulse bg-surface2/60" />)}
       </div>
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <div className="card h-72 animate-pulse bg-surface2/60" />
         <div className="card h-72 animate-pulse bg-surface2/60" />
       </div>
@@ -357,7 +357,7 @@ function PlatformIcon({ platform, className }: { platform: AnalyticsPlatform; cl
 
 function AccountStrip({ accounts }: { accounts: AnalyticsAccount[] }) {
   return (
-    <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <section className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {accounts.map((account) => {
         const healthy = account.state === 'ok';
         const reconnectTo = account.platform === 'instagram' ? '/instagram' : '/social-accounts';

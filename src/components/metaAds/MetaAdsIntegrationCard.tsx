@@ -61,7 +61,7 @@ export function MetaAdsIntegrationCard() {
           </p>
         </div>
         {authMode === 'api' && businessId && (
-          <Link to="/meta-ads/accounts" className="btn-secondary text-sm">
+          <Link to="/meta-ads/accounts" className="btn btn-secondary">
             Manage ad accounts
           </Link>
         )}

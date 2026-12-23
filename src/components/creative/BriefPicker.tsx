@@ -49,8 +49,8 @@ export function FormatGrid({
               className={cn(
                 'flex items-start justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25',
                 selected
-                  ? 'border-brand-300 bg-brand-50/60 ring-1 ring-brand-300 dark:border-brand-500/50 dark:bg-brand-500/10 dark:ring-brand-500/40'
-                  : 'border-line bg-surface hover:border-brand-200',
+                  ? 'glass-option-on'
+                  : 'glass-option',
               )}
             >
               <span className="min-w-0">

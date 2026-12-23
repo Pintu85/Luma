@@ -44,7 +44,7 @@ export function AdminLogin() {
         <label className="block text-sm font-semibold text-ink">Password
           <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input mt-1 w-full" />
         </label>
-        <button type="submit" disabled={busy} className="btn-primary flex w-full items-center justify-center gap-2 disabled:opacity-60">
+        <button type="submit" disabled={busy} className="btn btn-primary w-full">
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}Sign in
         </button>
       </form>

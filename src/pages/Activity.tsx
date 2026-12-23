@@ -194,8 +194,8 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'rounded-full border px-3 py-1.5 text-xs font-bold transition',
-        active ? 'border-brand-500 bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'border-line bg-surface text-muted hover:text-ink',
+        'chip px-3 py-1.5 text-xs font-bold transition',
+        active ? 'chip-active' : '',
       )}
     >
       {children}

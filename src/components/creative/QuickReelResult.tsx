@@ -74,7 +74,7 @@ export function QuickReelResult(props: QuickReelResultProps) {
                   aria-pressed={option === hook}
                   className={cn(
                     'flex items-start justify-between gap-2 rounded-xl border-2 px-3.5 py-2.5 text-left text-[13px] font-semibold leading-snug transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
-                    option === hook ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-white/5 dark:text-brand-100' : 'border-line text-ink hover:border-brand-200',
+                    option === hook ? 'glass-option-on' : 'glass-option text-ink',
                   )}
                 >
                   <span>{option}</span>

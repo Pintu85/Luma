@@ -406,14 +406,14 @@ export function Billing() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="plans" className="text-lg font-extrabold text-ink">Plans</h2>
               {hasYearly && (
-                <div className="inline-flex rounded-xl border border-line p-1" role="group" aria-label="Billing cycle">
+                <div className="inline-flex rounded-full glass-track p-1" role="group" aria-label="Billing cycle">
                   {(['monthly', 'yearly'] as const).map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => setCycle(c)}
                       aria-pressed={cycle === c}
-                      className={cn('rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition', cycle === c ? 'bg-brand-500 text-white' : 'text-muted hover:text-ink')}
+                      className={cn('rounded-full px-3 py-1.5 text-xs font-bold capitalize transition', cycle === c ? 'glass-drop' : 'text-muted hover:text-ink')}
                     >
                       {c}
                     </button>

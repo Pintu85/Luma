@@ -174,7 +174,7 @@ export function Settings() {
         description="Manage your profile, brand defaults, AI preferences, data source and theme."
       />
 
-      <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* Section nav */}
         <nav aria-label="Settings sections" className="card h-fit p-2 lg:sticky lg:top-[96px]">
           <div className="flex gap-1 overflow-x-auto no-scrollbar lg:flex-col">
@@ -188,8 +188,8 @@ export function Settings() {
                   onClick={() => selectTab(tab.id)}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 lg:w-full',
-                    active ? 'bg-brand-600 text-white shadow-glow' : 'text-muted hover:bg-ink/[0.045] hover:text-ink',
+                    'flex shrink-0 items-center gap-2.5 px-3 py-2.5 text-left text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 rounded-full lg:w-full',
+                    active ? 'glass-drop' : 'text-muted hover:bg-ink/[0.045] hover:text-ink',
                   )}
                 >
                   <Icon className="h-[17px] w-[17px] shrink-0" />
@@ -435,8 +435,8 @@ export function Settings() {
                           className={cn(
                             'rounded-2xl border p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
                             active
-                              ? 'border-brand-400 bg-brand-50 shadow-soft dark:border-brand-500/50 dark:bg-brand-500/10'
-                              : 'border-line bg-surface hover:border-brand-200 dark:hover:border-brand-500/30',
+                              ? 'glass-option-on'
+                              : 'glass-option',
                           )}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -478,7 +478,7 @@ export function Settings() {
               </div>
 
               <div className="card overflow-hidden">
-                <div className="relative overflow-hidden bg-gradient-to-br from-[#2b1f66] via-[#4a2bb8] to-[#6d4aff] p-5 text-white sm:p-6">
+                <div className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-800 to-brand-600 p-5 text-white sm:p-6">
                   <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
                   <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -547,7 +547,7 @@ export function Settings() {
                         aria-pressed={active}
                         className={cn(
                           'group relative overflow-hidden rounded-2xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
-                          active ? 'border-brand-400 bg-brand-50/60 dark:border-brand-500/50 dark:bg-brand-500/10' : 'border-line hover:border-brand-200 dark:hover:border-brand-500/30',
+                          active ? 'glass-option-on' : 'glass-option',
                         )}
                       >
                         <div
@@ -599,7 +599,7 @@ export function Settings() {
                         aria-pressed={active}
                         className={cn(
                           'rounded-2xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
-                          active ? 'border-brand-400 bg-brand-50/60 dark:border-brand-500/50 dark:bg-brand-500/10' : 'border-line hover:border-brand-200 dark:hover:border-brand-500/30',
+                          active ? 'glass-option-on' : 'glass-option',
                         )}
                       >
                         <span
@@ -625,7 +625,7 @@ export function Settings() {
                       Switch between your live API &amp; Instagram data and the built-in sample demo data. Demo files are kept safe and never overwrite your database.
                     </p>
                   </div>
-                  <div className="inline-flex w-fit shrink-0 rounded-xl border border-line bg-surface2 p-1" role="tablist" aria-label="Data source">
+                  <div className="inline-flex w-fit shrink-0 rounded-full glass-track p-1" role="tablist" aria-label="Data source">
                     <button
                       type="button"
                       role="tab"
@@ -634,7 +634,7 @@ export function Settings() {
                       onClick={() => setDataMode('real')}
                       className={cn(
                         'rounded-lg px-3.5 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50',
-                        dataMode === 'real' ? 'bg-surface text-emerald-700 shadow-soft dark:text-emerald-300' : 'text-muted hover:text-ink',
+                        dataMode === 'real' ? 'glass-drop' : 'text-muted hover:text-ink',
                       )}
                     >
                       Real data
@@ -646,7 +646,7 @@ export function Settings() {
                       onClick={() => setDataMode('demo')}
                       className={cn(
                         'rounded-lg px-3.5 py-1.5 text-xs font-bold transition',
-                        dataMode === 'demo' ? 'bg-surface text-amber-700 shadow-soft dark:text-amber-300' : 'text-muted hover:text-ink',
+                        dataMode === 'demo' ? 'glass-drop' : 'text-muted hover:text-ink',
                       )}
                     >
                       Demo data

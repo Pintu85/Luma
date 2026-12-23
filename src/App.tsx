@@ -40,6 +40,7 @@ import { MetaAdsCreate } from '@/pages/metaAds/MetaAdsCreate';
 import { MetaAdsAssistant } from '@/pages/metaAds/MetaAdsAssistant';
 import { MetaAdsAccounts } from '@/pages/metaAds/MetaAdsAccounts';
 import { applyAccent } from '@/lib/themes';
+import { startSlidingSelection } from '@/lib/slidingSelection';
 import { SocialAccounts } from '@/pages/SocialAccounts';
 import { ShopifyAnalytics } from '@/pages/shopify/ShopifyAnalytics';
 import { ShopifyCustomers } from '@/pages/shopify/ShopifyCustomers';
@@ -78,6 +79,9 @@ function RootRedirect() {
 export default function App() {
   const theme = useAppStore((state) => state.settings.theme);
   const accent = useAppStore((state) => state.settings.accent);
+
+  // Glass highlights glide between filters, tabs and choice cards.
+  useEffect(() => startSlidingSelection(), []);
 
   useEffect(() => {
     applyAccent(accent);

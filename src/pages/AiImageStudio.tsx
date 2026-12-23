@@ -283,7 +283,7 @@ export function AiImageStudio() {
         title="AI Image Studio"
         description="Create marketing images for your business with AI. Every image is saved to your Media Library and can be finished in Creative Studio."
         actions={status ? (
-          <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted">
+          <span className="chip">
             {credits} credits · {price} per image
           </span>
         ) : undefined}
@@ -388,7 +388,7 @@ export function AiImageStudio() {
                   onClick={() => setRatio(r)}
                   aria-pressed={ratio === r}
                   className={cn('flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-semibold transition',
-                    ratio === r ? 'border-brand-400 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-200' : 'border-line text-muted hover:text-ink')}
+                    ratio === r ? 'glass-option-on' : 'glass-option text-muted hover:text-ink')}
                 >
                   <span className="block w-5 rounded-sm border-2 border-current" style={{ aspectRatio: ratioCss(r) }} aria-hidden="true" />
                   {r}

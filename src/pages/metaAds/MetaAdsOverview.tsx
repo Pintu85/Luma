@@ -262,7 +262,7 @@ function ChartCard({ title, description, children }: { title: string; descriptio
       <h2 className="text-base font-bold text-ink">{title}</h2>
       <p className="mb-3 text-xs text-muted">{description}</p>
       <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>
+        {children.type === 'p' ? children : <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>}
       </div>
     </section>
   );

@@ -102,7 +102,7 @@ export function MediaPicker({ open, onClose, onPick, kinds, title = 'Choose from
               <div className="flex gap-1" role="group" aria-label="Media type">
                 {kinds.map((k) => (
                   <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
-                    className={cn('rounded-lg px-3 py-1.5 text-xs font-bold transition', kind === k ? 'bg-brand-500 text-white' : 'text-muted hover:bg-surface2 hover:text-ink')}>
+                    className={cn('rounded-full px-3 py-1.5 text-xs font-bold transition', kind === k ? 'glass-drop' : 'text-muted hover:bg-surface2 hover:text-ink')}>
                     {KIND_LABELS[k]}s
                   </button>
                 ))}

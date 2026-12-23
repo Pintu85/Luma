@@ -87,7 +87,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
   value: T; options: Array<{ id: T; label: string }>; onChange: (id: T) => void; label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-xl bg-surface2 p-1">
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-full glass-track p-1">
       {options.map((option) => (
         <button
           key={option.id}
@@ -95,7 +95,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
           role="radio"
           aria-checked={value === option.id}
           onClick={() => onChange(option.id)}
-          className={cn('flex-1 rounded-lg px-2 py-1.5 text-xs font-bold transition', value === option.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}
+          className={cn('flex-1 rounded-full px-2 py-1.5 text-xs font-bold transition', value === option.id ? 'glass-drop' : 'text-muted hover:text-ink')}
         >
           {option.label}
         </button>
@@ -537,7 +537,7 @@ export function CreativeStudio() {
         description="Pick a template, drop in your product, and it picks up your brand colours automatically. Export for Instagram, Stories or your shop."
       />
 
-      <div className="grid gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
         {/* Controls */}
         <section className="card self-start p-0">
           <div role="tablist" aria-label="Design controls" className="flex gap-1 border-b border-line p-2">
@@ -548,7 +548,7 @@ export function CreativeStudio() {
                 role="tab"
                 aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
-                className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold transition', tab === item.id ? 'bg-brand-500 text-white shadow-sm' : 'text-muted hover:bg-surface2 hover:text-ink')}
+                className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-bold transition', tab === item.id ? 'glass-drop' : 'text-muted hover:bg-surface2 hover:text-ink')}
               >
                 <item.icon className="h-4 w-4" aria-hidden="true" />{item.label}
               </button>
@@ -575,7 +575,7 @@ export function CreativeStudio() {
                   {ideas.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Headline ideas">
                       {ideas.map((idea) => (
-                        <button key={idea} type="button" onClick={() => setHeadline(idea)} className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted transition hover:border-brand-300 hover:text-ink">{idea}</button>
+                        <button key={idea} type="button" onClick={() => setHeadline(idea)} className="chip px-2.5 py-1 text-[11px]">{idea}</button>
                       ))}
                     </div>
                   )}
@@ -606,7 +606,7 @@ export function CreativeStudio() {
                 </div>
                 <div className="flex flex-wrap gap-1.5" aria-label="Button ideas">
                   {CTA_IDEAS.map((idea) => (
-                    <button key={idea} type="button" onClick={() => setCta(idea)} className={cn('rounded-full border px-2.5 py-1 text-[11px] font-semibold transition', cta === idea ? 'border-brand-400 bg-brand-500/10 text-brand-700 dark:text-brand-200' : 'border-line text-muted hover:border-brand-300 hover:text-ink')}>{idea}</button>
+                    <button key={idea} type="button" onClick={() => setCta(idea)} className={cn('chip px-2.5 py-1 text-[11px] font-semibold transition', cta === idea ? 'chip-active' : '')}>{idea}</button>
                   ))}
                 </div>
               </>
@@ -645,7 +645,7 @@ export function CreativeStudio() {
                         role="radio"
                         aria-checked={font.id === f.id}
                         onClick={() => setFontId(f.id)}
-                        className={cn('rounded-xl border px-3 py-2.5 text-left transition', font.id === f.id ? 'border-brand-400 bg-brand-500/10' : 'border-line hover:border-brand-200')}
+                        className={cn('rounded-xl border px-3 py-2.5 text-left transition', font.id === f.id ? 'glass-option-on' : 'glass-option')}
                       >
                         <span className="block text-xl leading-none text-ink" style={{ fontFamily: `${f.display}, serif`, fontWeight: Number(f.displayWeight), textTransform: f.upper ? 'uppercase' : undefined }}>Aa</span>
                         <span className="mt-1 block text-[11px] font-bold text-muted">{f.name}</span>
@@ -723,7 +723,7 @@ export function CreativeStudio() {
         <div className="min-w-0 space-y-4">
           <section className="card p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div role="radiogroup" aria-label="Format" className="flex gap-1 rounded-xl bg-surface2 p-1">
+              <div role="radiogroup" aria-label="Format" className="flex gap-1 rounded-full glass-track p-1">
                 {FORMATS.map((f) => (
                   <button
                     key={f.id}
@@ -731,14 +731,14 @@ export function CreativeStudio() {
                     role="radio"
                     aria-checked={formatId === f.id}
                     onClick={() => setFormatId(f.id)}
-                    className={cn('flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition', formatId === f.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}
+                    className={cn('flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition', formatId === f.id ? 'glass-drop' : 'text-muted hover:text-ink')}
                   >
                     <span className="inline-block rounded-[3px] border-2 border-current" style={{ width: 12, height: Math.round((12 * f.h) / f.w) }} aria-hidden="true" />
                     {f.label}<span className="hidden font-medium opacity-60 sm:inline">{f.ratio}</span>
                   </button>
                 ))}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {apiMode && (
                   <Button variant="secondary" size="sm" onClick={() => void saveToLibrary()} loading={savingDesign}>
                     <BookmarkPlus className="h-4 w-4" aria-hidden="true" />Save to library

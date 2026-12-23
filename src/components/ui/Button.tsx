@@ -20,7 +20,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'h-9 rounded-[10px] px-3 text-[13px]',
+  sm: 'h-9 px-3.5 text-[13px]',
   md: 'h-10 px-4',
   lg: 'h-11 px-5 text-[15px]',
   icon: 'h-10 w-10 px-0',

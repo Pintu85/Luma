@@ -107,13 +107,13 @@ export function ShopifyIntegrationsTab() {
             <div className="flex shrink-0 flex-wrap gap-2">
               <Link
                 to="/shopify"
-                className="inline-flex h-10 items-center gap-1 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700"
+                className="btn btn-primary h-10 px-4"
               >
                 Open Shopify <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 to="/shopify/settings"
-                className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink shadow-soft transition hover:border-brand-300"
+                className="btn btn-secondary h-10 px-4"
               >
                 Manage
               </Link>
@@ -132,7 +132,7 @@ export function ShopifyIntegrationsTab() {
               <Link
                 key={link.to}
                 to={link.to}
-                className="rounded-xl border border-line px-3 py-2.5 text-center text-xs font-semibold text-ink transition hover:border-brand-200 hover:bg-brand-50/60 dark:hover:border-brand-500/30 dark:hover:bg-white/[0.04]"
+                className="btn btn-secondary h-10 px-3 text-xs"
               >
                 {link.label}
               </Link>

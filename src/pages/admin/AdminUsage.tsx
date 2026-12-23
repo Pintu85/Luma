@@ -17,7 +17,7 @@ export function AdminUsage() {
         </div>
         <div className="flex gap-1 rounded-full bg-surface2 p-1">
           {(['all', 'failed'] as const).map((id) => (
-            <button key={id} onClick={() => setFilter(id)} className={cn('rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition', filter === id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}>{id}</button>
+            <button key={id} onClick={() => setFilter(id)} className={cn('rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition', filter === id ? 'glass-drop' : 'text-muted hover:text-ink')}>{id}</button>
           ))}
         </div>
       </div>

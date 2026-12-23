@@ -168,7 +168,7 @@ export function QuickReelBrief(props: QuickReelBriefProps) {
                   aria-pressed={chip === item.id}
                   className={cn(
                     'flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-3 text-left text-[13.5px] font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20',
-                    chip === item.id ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-white/5 dark:text-brand-200' : 'border-line text-muted hover:border-brand-200 hover:text-ink',
+                    chip === item.id ? 'glass-option-on' : 'glass-option text-muted hover:text-ink',
                   )}
                 >
                   <span className="text-lg leading-none" aria-hidden="true">{item.icon}</span>

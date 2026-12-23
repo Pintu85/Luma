@@ -114,8 +114,8 @@ export function QuickResult(props: QuickResultProps) {
                   onClick={() => onSelectCaption(index)}
                   aria-pressed={index === selectedCaption}
                   className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30',
-                    index === selectedCaption ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-white/5 dark:text-brand-200' : 'border-line text-muted hover:text-ink',
+                    'chip px-3 py-1 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30',
+                    index === selectedCaption ? 'chip-active' : '',
                   )}
                 >
                   Option {index + 1}
@@ -153,7 +153,7 @@ export function QuickResult(props: QuickResultProps) {
                   <input id="quick-sticker" value={design.overlayBadge ?? ''} onChange={(event) => onDesign('overlayBadge', event.target.value.toUpperCase())} maxLength={18} placeholder="e.g. NEW ARRIVAL" className="input" />
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {stickerChips.map((value) => (
-                      <button key={value} type="button" onClick={() => onDesign('overlayBadge', value)} className={cn('rounded-full border px-2.5 py-1 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30', design.overlayBadge === value ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-white/5 dark:text-brand-200' : 'border-line text-muted hover:text-ink')}>{value}</button>
+                      <button key={value} type="button" onClick={() => onDesign('overlayBadge', value)} className={cn('chip px-2.5 py-1 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30', design.overlayBadge === value ? 'chip-active' : '')}>{value}</button>
                     ))}
                     {design.overlayBadge && <button type="button" onClick={() => onDesign('overlayBadge', '')} className="px-1.5 py-1 text-[11px] font-bold text-muted hover:text-ink hover:underline">None</button>}
                   </div>

@@ -82,7 +82,7 @@ function UserDialog({ user, onClose, onSaved }: { user: AdminUser | null; onClos
           <label className="flex items-center gap-2"><input type="checkbox" checked={form.disabled} onChange={(e) => set('disabled', e.target.checked)} className="h-4 w-4 accent-[#6d4aff]" />Disabled (can't sign in)</label>
         </div>
         <div className="flex justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} className="rounded-lg border border-line px-4 py-2 text-sm font-bold text-ink hover:border-brand-200">Cancel</button>
+          <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
           <button type="submit" disabled={busy} className="btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{creating ? 'Create user' : 'Save changes'}
           </button>
@@ -159,7 +159,7 @@ export function AdminUsers() {
         <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by status">
           {FILTERS.map((f) => (
             <button key={f.key || 'all'} type="button" aria-pressed={status === f.key} onClick={() => { setPage(1); setStatus(f.key); }}
-              className={cn('rounded-lg px-3 py-1.5 text-xs font-bold transition', status === f.key ? 'bg-brand-500 text-white' : 'text-muted hover:bg-surface2 hover:text-ink')}>
+              className={cn('rounded-full px-3 py-1.5 text-xs font-bold transition', status === f.key ? 'glass-drop' : 'text-muted hover:bg-surface2 hover:text-ink')}>
               {f.label}
             </button>
           ))}

@@ -358,7 +358,7 @@ export function InstagramManager() {
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
         {/* Profile card */}
         <section className="card overflow-hidden" aria-label="Instagram profile">
           <div className="relative h-[104px] w-full" style={{ backgroundImage: `linear-gradient(125deg, ${colorA} 0%, ${colorB} 100%)` }}>
@@ -375,7 +375,7 @@ export function InstagramManager() {
             </span>
           </div>
           <div className="px-5 pb-5">
-            <div className="-mt-9 flex items-end justify-between gap-3">
+            <div className="relative -mt-9 flex items-end justify-between gap-3">
               <div className="w-fit rounded-full ring-4 ring-surface">
                 {!isDemoData && igProfile?.profilePictureUrl ? (
                   <img
@@ -515,7 +515,7 @@ export function InstagramManager() {
             ) : !isDemoData && igInsights?.available && igInsights.daily.length > 0 ? (
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={igInsights.daily} margin={{ top: 10, right: 4, left: -16, bottom: 0 }}>
+                  <BarChart data={igInsights.daily} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="rgba(128,128,155,0.18)" strokeDasharray="3 4" />
                     <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.55 }} dy={6} />
                     <YAxis tickLine={false} axisLine={false} width={44} tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.55 }} />
@@ -541,7 +541,7 @@ export function InstagramManager() {
         </section>
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         {/* Recent posts */}
         <section className="card min-w-0 p-5 sm:p-6" aria-label="Recent posts">
           <div className="mb-4 flex items-start justify-between gap-3">
@@ -642,7 +642,7 @@ export function InstagramManager() {
           </div>
 
           {showRealMedia ? (
-            <div className="scroll-thin overflow-x-auto">
+            <div className="scroll-thin relative overflow-x-auto">
               <table className="w-full min-w-[540px] border-separate border-spacing-0 text-left">
                 <thead>
                   <tr className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
@@ -712,7 +712,7 @@ export function InstagramManager() {
               className="py-8"
             />
           ) : (
-            <div className="scroll-thin overflow-x-auto">
+            <div className="scroll-thin relative overflow-x-auto">
               <table className="w-full min-w-[540px] border-separate border-spacing-0 text-left">
                 <thead>
                   <tr className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">

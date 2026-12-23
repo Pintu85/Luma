@@ -169,7 +169,7 @@ function AddContentModal({ open, onClose, defaultDate, businessName, onSubmit }:
               const Icon = item === 'post' ? ImageIcon : Film;
               const active = kind === item;
               return (
-                <button key={item} type="button" onClick={() => setKind(item)} aria-pressed={active} className={cn('flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', active ? 'border-brand-300 bg-brand-50/60 text-brand-800 ring-1 ring-brand-300 dark:border-brand-500/50 dark:bg-brand-500/10 dark:text-brand-100 dark:ring-brand-500/40' : 'border-line bg-surface text-muted hover:text-ink')}>
+                <button key={item} type="button" onClick={() => setKind(item)} aria-pressed={active} className={cn('flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', active ? 'glass-option-on' : 'glass-option text-muted hover:text-ink')}>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {item === 'post' ? 'Instagram Post' : 'Instagram Reel'}
                 </button>
@@ -612,12 +612,12 @@ export function CalendarPage() {
       {/* Toolbar */}
       <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-surface p-1 shadow-soft">
-            <button type="button" onClick={() => step(-1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25" aria-label={isMonthView ? 'Previous month' : 'Previous week'}>
+          <div className="inline-flex items-center gap-0.5 rounded-full border border-line bg-surface p-1 shadow-soft">
+            <button type="button" onClick={() => step(-1)} className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25" aria-label={isMonthView ? 'Previous month' : 'Previous week'}>
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button type="button" onClick={goToday} className="rounded-lg px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-ink/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25">Today</button>
-            <button type="button" onClick={() => step(1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25" aria-label={isMonthView ? 'Next month' : 'Next week'}>
+            <button type="button" onClick={goToday} className="rounded-full px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-ink/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25">Today</button>
+            <button type="button" onClick={() => step(1)} className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25" aria-label={isMonthView ? 'Next month' : 'Next week'}>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
@@ -625,9 +625,9 @@ export function CalendarPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-line bg-surface p-1 shadow-soft" role="group" aria-label="Calendar view">
+          <div className="inline-flex rounded-full border border-line bg-surface p-1 shadow-soft" role="group" aria-label="Calendar view">
             {(['month', 'week'] as ViewMode[]).map((item) => (
-              <button key={item} type="button" onClick={() => changeView(item)} aria-pressed={view === item} className={cn('rounded-lg px-3.5 py-1.5 text-xs font-bold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', view === item ? 'bg-ink text-canvas shadow-soft' : 'text-muted hover:text-ink')}>
+              <button key={item} type="button" onClick={() => changeView(item)} aria-pressed={view === item} className={cn('rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', view === item ? 'glass-drop' : 'text-muted hover:text-ink')}>
                 {item}
               </button>
             ))}
@@ -658,7 +658,7 @@ export function CalendarPage() {
       )}
 
       {/* Calendar */}
-      <div className="scroll-thin overflow-x-auto rounded-2xl border border-line bg-surface shadow-soft">
+      <div className="scroll-thin overflow-x-auto card">
         <div className="min-w-[840px]">
           <div className="grid grid-cols-7 border-b border-line bg-surface2/60">
             {days.map((day, index) => (

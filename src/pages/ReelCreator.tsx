@@ -860,7 +860,7 @@ export function ReelCreator() {
         actions={
           <>
             {savedStatus && editingId && (
-              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted shadow-soft">
+              <span className="chip">
                 Editing <StatusBadge status={savedStatus} />
               </span>
             )}
@@ -882,7 +882,7 @@ export function ReelCreator() {
         </div>
       )}
 
-      <div className={cn("mb-5 flex items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-soft sm:gap-1.5", quickScreen && "hidden")} role="tablist" aria-label="Reel creation steps">
+      <div className={cn("mb-5 flex items-center gap-1 overflow-x-auto glass p-1.5 sm:gap-1.5", quickScreen && "hidden")} role="tablist" aria-label="Reel creation steps">
         {STEPS.map((item) => {
           const Icon = item.icon;
           const active = step === item.n;
@@ -897,10 +897,10 @@ export function ReelCreator() {
               onClick={() => unlocked && !generating && setStep(item.n)}
               className={cn(
                 'flex min-w-fit flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold transition sm:px-3 sm:text-[13px]',
-                active ? 'bg-brand-600 text-white shadow-glow' : unlocked ? 'text-ink hover:bg-ink/[0.045]' : 'cursor-not-allowed text-muted/45',
+                active ? 'glass-drop' : unlocked ? 'text-ink hover:bg-ink/[0.045]' : 'cursor-not-allowed text-muted/45',
               )}
             >
-              <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold', active ? 'bg-white/20 text-white' : unlocked ? 'bg-brand-500/10 text-brand-700 dark:text-brand-200' : 'bg-ink/[0.05]')}>
+              <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold', active ? 'bg-brand-600 text-white' : unlocked ? 'bg-brand-500/10 text-brand-700 dark:text-brand-200' : 'bg-ink/[0.05]')}>
                 {item.n}
               </span>
               <Icon className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
@@ -1052,7 +1052,7 @@ export function ReelCreator() {
                       <span className="label">Video duration</span>
                       <div className="grid grid-cols-3 gap-2">
                         {REEL_DURATIONS.map((item) => (
-                          <button key={item} type="button" onClick={() => setDuration(item)} aria-pressed={duration === item} className={cn('rounded-xl border px-3 py-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', duration === item ? 'border-brand-300 bg-brand-50/60 ring-1 ring-brand-300 dark:border-brand-500/50 dark:bg-brand-500/10 dark:ring-brand-500/40' : 'border-line bg-surface hover:border-brand-200')}>
+                          <button key={item} type="button" onClick={() => setDuration(item)} aria-pressed={duration === item} className={cn('rounded-xl border px-3 py-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', duration === item ? 'glass-option-on' : 'glass-option')}>
                             <span className="block text-lg font-extrabold leading-none tracking-tight text-ink">{item}s</span>
                             <span className="mt-1 block text-[11px] text-muted">{item === 15 ? 'Quick hook' : item === 30 ? 'Most popular' : 'Deep story'}</span>
                           </button>
@@ -1064,7 +1064,7 @@ export function ReelCreator() {
                       <span className="label">Video style</span>
                       <div className="grid gap-2 sm:grid-cols-2">
                         {REEL_STYLES.map((item) => (
-                          <button key={item} type="button" onClick={() => setStyle(item)} aria-pressed={style === item} className={cn('flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', style === item ? 'border-brand-300 bg-brand-50/60 ring-1 ring-brand-300 dark:border-brand-500/50 dark:bg-brand-500/10 dark:ring-brand-500/40' : 'border-line bg-surface hover:border-brand-200')}>
+                          <button key={item} type="button" onClick={() => setStyle(item)} aria-pressed={style === item} className={cn('flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', style === item ? 'glass-option-on' : 'glass-option')}>
                             <span>
                               <span className="block text-[13px] font-bold text-ink">{item}</span>
                               <span className="mt-0.5 block text-[11px] text-muted">{STYLE_HINTS[item]}</span>
@@ -1147,7 +1147,7 @@ export function ReelCreator() {
                           {hookOptions.map((option) => {
                             const selected = option === hook;
                             return (
-                              <button key={option} type="button" onClick={() => selectHook(option)} aria-pressed={selected} className={cn('flex items-start justify-between gap-2 rounded-xl border px-3.5 py-3 text-left text-[13px] font-semibold leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', selected ? 'border-brand-300 bg-brand-50/60 text-brand-800 ring-1 ring-brand-300 dark:border-brand-500/50 dark:bg-brand-500/10 dark:text-brand-100 dark:ring-brand-500/40' : 'border-line bg-surface text-ink hover:border-brand-200 hover:bg-surface2/60')}>
+                              <button key={option} type="button" onClick={() => selectHook(option)} aria-pressed={selected} className={cn('flex items-start justify-between gap-2 rounded-xl border px-3.5 py-3 text-left text-[13px] font-semibold leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', selected ? 'glass-option-on' : 'glass-option text-ink')}>
                                 <span>{option}</span>
                                 {selected && <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />}
                               </button>
@@ -1254,7 +1254,7 @@ export function ReelCreator() {
                           {hashtagPool.map((tag) => {
                             const active = hashtags.includes(tag);
                             return (
-                              <button key={tag} type="button" onClick={() => toggleHashtag(tag)} aria-pressed={active} className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', active ? 'border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-500/40 dark:bg-brand-500/15 dark:text-brand-200' : 'border-line bg-surface text-muted line-through hover:text-ink')}>
+                              <button key={tag} type="button" onClick={() => toggleHashtag(tag)} aria-pressed={active} className={cn('inline-flex items-center gap-1 chip px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25', active ? 'chip-active' : '')}>
                                 {tag}
                               </button>
                             );
@@ -1299,7 +1299,7 @@ export function ReelCreator() {
 
                     <div className="flex flex-wrap gap-2.5">
                       <input ref={mediaInputRef} id="reel-media-upload" type="file" accept="image/*,video/*" multiple className="sr-only" onChange={(event) => void handleMediaUpload(event.target.files)} />
-                      <label htmlFor="reel-media-upload" className={cn('inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700', (mediaBusy || media.length >= MAX_MEDIA) && 'pointer-events-none opacity-55')}>
+                      <label htmlFor="reel-media-upload" className={cn('btn btn-primary h-10 cursor-pointer px-4', (mediaBusy || media.length >= MAX_MEDIA) && 'pointer-events-none opacity-55')}>
                         {mediaBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
                         {mediaBusy ? 'Processing…' : 'Upload images or clips'}
                       </label>
@@ -1569,7 +1569,7 @@ export function ReelCreator() {
             </div>
           ) : (
             <div className="card overflow-hidden">
-              <div className="border-b border-line bg-gradient-to-br from-[#221750] via-[#4a2bb8] to-[#7a54ff] p-5 text-white">
+              <div className="border-b border-line bg-gradient-to-br from-brand-950 via-brand-800 to-brand-600 p-5 text-white">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15"><Clapperboard className="h-4.5 w-4.5" style={{ width: 18, height: 18 }} aria-hidden="true" /></span>
                 <h3 className="mt-3 text-base font-bold">From one idea to a full Reel plan</h3>
                 <p className="mt-1 text-[13px] leading-relaxed text-white/70">Get a filmable script in seconds. Then add your clips and preview it in 9:16.</p>

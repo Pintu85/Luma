@@ -77,7 +77,7 @@ export function Modal({
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-surface text-ink shadow-lift sm:rounded-3xl',
+              'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl glass-sheet text-ink sm:rounded-3xl',
               SIZES[size],
               className,
             )}

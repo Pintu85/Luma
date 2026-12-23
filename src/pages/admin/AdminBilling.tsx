@@ -64,7 +64,7 @@ export function AdminBilling() {
             role="tab"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={cn('inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition', tab === t.key ? 'bg-brand-500 text-white' : 'text-muted hover:bg-surface2 hover:text-ink')}
+            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition', tab === t.key ? 'glass-drop' : 'text-muted hover:bg-surface2 hover:text-ink')}
           >
             <t.icon className="h-4 w-4" aria-hidden="true" />{t.label}
           </button>

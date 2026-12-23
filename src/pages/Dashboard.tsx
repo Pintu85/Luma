@@ -228,7 +228,7 @@ export function Dashboard() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <div className="flex flex-wrap gap-2">
           {quickActions.map((action) => {
             const Icon = action.icon;
             return (
@@ -236,7 +236,7 @@ export function Dashboard() {
                 key={action.label}
                 variant={action.primary ? 'primary' : 'secondary'}
                 size="sm"
-                className="h-10 w-full justify-start px-3.5 sm:w-auto"
+                className="h-10 px-3.5"
                 onClick={action.onClick}
               >
                 <Icon className={`h-4 w-4 ${action.primary ? '' : 'text-brand-600 dark:text-brand-300'}`} aria-hidden="true" />
@@ -306,7 +306,7 @@ export function Dashboard() {
                     {METRICS[metric].description} · last 12 weeks
                   </p>
                 </div>
-                <div className="inline-flex w-fit shrink-0 rounded-xl border border-line bg-surface2 p-1" role="tablist" aria-label="Performance metric">
+                <div className="inline-flex w-fit shrink-0 rounded-full glass-track p-1" role="tablist" aria-label="Performance metric">
                   {(Object.keys(METRICS) as MetricKey[]).map((key) => (
                     <button
                       key={key}
@@ -315,7 +315,7 @@ export function Dashboard() {
                       aria-selected={metric === key}
                       onClick={() => setMetric(key)}
                       className={`rounded-lg px-3 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${
-                        metric === key ? 'bg-surface text-ink shadow-soft' : 'text-muted hover:text-ink'
+                        metric === key ? 'glass-drop' : 'text-muted hover:text-ink'
                       }`}
                     >
                       {METRICS[key].short}
@@ -403,7 +403,7 @@ export function Dashboard() {
                 <>
                   <div className="mt-4 h-[270px] w-full sm:h-[290px]">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={liveInsights.daily} margin={{ top: 10, right: 6, left: -16, bottom: 0 }}>
+                      <AreaChart data={liveInsights.daily} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
                         <defs>
                           <linearGradient id="lumaAreaLive" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="#10b981" stopOpacity={0.28} />

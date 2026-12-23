@@ -197,7 +197,7 @@ export function FacebookManager() {
         {accounts.length === 0 ? (
           <EmptyState icon={Share2} title="No Facebook Page connected" description="Connect a Page to publish and schedule posts straight from Luma." />
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {accounts.map((account) => (
               <li key={account.id} className="flex items-center gap-3 rounded-xl border border-line p-3">
                 {account.pagePictureUrl ? (
@@ -228,7 +228,7 @@ export function FacebookManager() {
                 role="tab"
                 aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
-                className={cn('rounded-full px-3.5 py-1.5 text-xs font-bold transition', tab === item.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}
+                className={cn('rounded-full px-3.5 py-1.5 text-xs font-bold transition', tab === item.id ? 'glass-drop' : 'text-muted hover:text-ink')}
               >
                 {item.label} <span className="text-muted">{rows[item.id].length}</span>
               </button>

@@ -202,9 +202,9 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line/80 bg-canvas/55 backdrop-blur-2xl">
-        <div className="flex h-[72px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
-          <button type="button" onClick={onOpenMobile} className="icon-btn -ml-1.5 h-9 w-9 lg:hidden" aria-label="Open navigation">
+      <header className="sticky top-3 z-30 mx-3 mt-3 rounded-full glass-panel glass-bar sm:mx-4 lg:mx-5">
+        <div className="flex h-[60px] items-center gap-1 px-2 sm:gap-3 sm:px-3">
+          <button type="button" onClick={onOpenMobile} className="icon-btn h-9 w-9 lg:hidden" aria-label="Open navigation">
             <Menu className="h-[19px] w-[19px]" />
           </button>
 
@@ -223,7 +223,7 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
               onKeyDown={handleSearchKeyDown}
               placeholder="Search…"
               aria-label="Search pages, businesses, posts and reels"
-              className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-9 text-sm text-ink shadow-[0_1px_2px_rgba(20,18,40,0.03)] outline-none transition placeholder:text-muted/70 focus:border-brand-300 focus:ring-4 focus:ring-brand-500/10 sm:pr-16 [&::-webkit-search-cancel-button]:hidden"
+              className="input h-10 pl-9 pr-9 sm:pr-16 [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button

@@ -266,7 +266,7 @@ function Wizard({ ctx }: { ctx: MetaAdsContext }) {
               <legend className="label">Objective</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {options.objectives.map((o) => (
-                  <label key={o.value} className={cn('cursor-pointer rounded-xl border p-3 text-sm', draft.objective === o.value ? 'border-brand-500 bg-brand-500/5' : 'border-line')}>
+                  <label key={o.value} className={cn('cursor-pointer rounded-xl border p-3 text-sm', draft.objective === o.value ? 'glass-option-on' : 'glass-option')}>
                     <input type="radio" className="sr-only" name="objective" checked={draft.objective === o.value} onChange={() => set('objective', o.value)} />
                     <span className="font-semibold text-ink">{o.label}</span>
                     <span className="mt-1 block text-xs text-muted">{o.hint}</span>

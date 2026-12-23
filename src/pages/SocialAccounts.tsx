@@ -286,7 +286,7 @@ export function SocialAccounts() {
           ) : pendingPages.length === 0 ? (
             <p className="text-sm text-muted">No Pages were returned. Connect Facebook Page again.</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {pendingPages.map((page) => (
                 <div key={page.pageId} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface2/40 p-3.5">
                   <div className="flex min-w-0 items-center gap-3">
@@ -323,7 +323,7 @@ export function SocialAccounts() {
         </section>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {/* Instagram */}
         <section className="card p-5 sm:p-6" aria-label="Instagram account">
           <div className="flex items-start justify-between gap-3">

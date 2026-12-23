@@ -103,7 +103,7 @@ export function ShopifyOverview() {
               </Button>
               <Link
                 to="/shopify/analytics"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700"
+                className="btn btn-primary h-10 px-4"
               >
                 <TrendingUp className="h-4 w-4" aria-hidden="true" />
                 Sales Analytics

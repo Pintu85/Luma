@@ -340,11 +340,11 @@ export function Library() {
               onClick={() => setTab(item.id)}
               className={cn(
                 'inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25',
-                active ? 'bg-ink text-canvas shadow-soft' : 'text-muted hover:bg-ink/[0.045] hover:text-ink',
+                active ? 'glass-drop' : 'text-muted hover:bg-ink/[0.045] hover:text-ink',
               )}
             >
               {item.label}
-              <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', active ? 'bg-white/15 text-canvas' : 'bg-ink/[0.06] text-muted')}>{counts[item.id]}</span>
+              <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', active ? 'bg-ink/10 text-current' : 'bg-ink/[0.06] text-muted')}>{counts[item.id]}</span>
             </button>
           );
         })}
@@ -386,11 +386,11 @@ export function Library() {
 
         <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
           <span className="text-xs font-medium text-muted">{filtered.length} {filtered.length === 1 ? 'item' : 'items'}</span>
-          <div className="inline-flex rounded-xl border border-line bg-surface p-1" role="group" aria-label="View mode">
-            <button type="button" onClick={() => setView('grid')} aria-label="Grid view" aria-pressed={view === 'grid'} title="Grid view" className={cn('flex h-8 w-8 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30', view === 'grid' ? 'bg-ink text-canvas shadow-soft' : 'text-muted hover:text-ink')}>
+          <div className="inline-flex rounded-full border border-line bg-surface p-1" role="group" aria-label="View mode">
+            <button type="button" onClick={() => setView('grid')} aria-label="Grid view" aria-pressed={view === 'grid'} title="Grid view" className={cn('flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30', view === 'grid' ? 'glass-drop' : 'text-muted hover:text-ink')}>
               <LayoutGrid className="h-4 w-4" aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => setView('list')} aria-label="List view" aria-pressed={view === 'list'} title="List view" className={cn('flex h-8 w-8 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30', view === 'list' ? 'bg-ink text-canvas shadow-soft' : 'text-muted hover:text-ink')}>
+            <button type="button" onClick={() => setView('list')} aria-label="List view" aria-pressed={view === 'list'} title="List view" className={cn('flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30', view === 'list' ? 'glass-drop' : 'text-muted hover:text-ink')}>
               <List className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

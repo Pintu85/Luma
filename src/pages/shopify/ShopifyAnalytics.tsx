@@ -174,7 +174,7 @@ export function ShopifyAnalytics() {
             {error && <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">{error}</p>}
 
             {/* KPI grid */}
-            <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Kpi label="Total sales" value={money(k.totalSales)} hint="Order totals minus refunds (includes shipping and tax)" />
               <Kpi label="Net sales" value={money(k.netSales)} hint="Gross sales minus discounts minus refunds" />
               <Kpi label="Gross sales" value={money(k.grossSales)} hint="Line-item prices before discounts and refunds" />
@@ -185,7 +185,7 @@ export function ShopifyAnalytics() {
               <Kpi label="Taxes" value={money(k.taxes)} hint="Tax charged on included orders" />
             </section>
 
-            <section className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-6">
               <Mini label="Orders" value={formatNumber(k.totalOrders)} />
               <Mini label="Units sold" value={formatNumber(k.unitsSold)} />
               <Mini label="Cancelled orders" value={formatNumber(k.cancelledOrders)} />
@@ -220,7 +220,7 @@ export function ShopifyAnalytics() {
               )}
             </section>
 
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <section className="card p-5 sm:p-6">
                 <h2 className="text-[15px] font-bold tracking-tight text-ink">Sales by day of week</h2>
                 <p className="mt-0.5 text-xs text-muted">Total sales for each UTC weekday in the range.</p>
@@ -267,7 +267,7 @@ export function ShopifyAnalytics() {
               <section className="card p-5 sm:p-6">
                 <h2 className="text-[15px] font-bold tracking-tight text-ink">Product performance</h2>
                 <p className="mt-0.5 text-xs text-muted">Revenue is the line-item discounted total before refunds, for units sold in the range.</p>
-                <div className="mt-4 grid gap-5 lg:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-2">
                   <PerformanceTable title="Top products" rows={products.topProducts} money={money} empty="No product sales in this range." />
                   <PerformanceTable title="Slow movers" rows={products.slowMovers} money={money} empty="No active products with zero sales in this range." />
                   <PerformanceTable
@@ -304,7 +304,7 @@ export function ShopifyAnalytics() {
               <section className="card p-5 sm:p-6">
                 <h2 className="text-[15px] font-bold tracking-tight text-ink">Customer analytics</h2>
                 <p className="mt-0.5 text-xs text-muted">New customers are counted by their first synced order inside the range.</p>
-                <div className="mt-4 grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                   <Mini label="New customers" value={formatNumber(customers.metrics.newCustomers)} />
                   <Mini label="Repeat customers" value={formatNumber(customers.metrics.repeatCustomers)} />
                   <Mini label="Repeat rate" value={`${customers.metrics.repeatCustomerRate.toFixed(1)}%`} />
@@ -316,7 +316,7 @@ export function ShopifyAnalytics() {
                   <p className="mt-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-muted">{customers.metrics.note}</p>
                 )}
 
-                <div className="mt-5 grid gap-5 lg:grid-cols-2">
+                <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
                   <div>
                     <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">New vs repeat customers</h3>
                     {customers.newVsRepeatOverTime.length === 0 ? (

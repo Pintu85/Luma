@@ -87,7 +87,7 @@ export function RefinePanel({
             onClick={() => onRefine(option.instruction)}
             disabled={busy || disabled}
             title={option.instruction}
-            className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-brand-300 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/25 dark:hover:bg-brand-500/10"
+            className="chip text-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
             {option.label}
           </button>
